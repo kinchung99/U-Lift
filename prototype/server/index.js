@@ -258,6 +258,10 @@ app.post('/api/reports', (req, res) => {
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
+app.get('/api/reports', (req, res) => {
+  res.json(dbm.db.prepare('SELECT * FROM reports ORDER BY created_at DESC LIMIT 100').all());
+});
+
 app.get('/api/passport/:code', (req, res) => {
   const lift = dbm.db.prepare('SELECT * FROM lifts WHERE lift_code = ?').get(req.params.code);
   if (!lift) return res.status(404).json({ error: 'unknown lift code' });
