@@ -3,7 +3,9 @@
 
 # The server: Chan's app in prototype/, on a laptop or Tencent Cloud Lighthouse. Port 8080.
 api_base  = "http://192.168.43.10:8080"   # the laptop's address on the phone hotspot, or the Lighthouse address
-source    = "i2c"                         # "i2c" = real sensors on the Pi, "replay" = made-up lift (SIMULATED)
+source    = "i2c"                         # "i2c" = real sensors on the Pi; "replay" = a made-up lift (SIMULATED),
+                                          #   e.g. for the kiosk demo. A replay always sends to lift TEST-REPLAY-L1 (box replay-box),
+#   whatever lift_id and box_id below say.
 
 # Which lift and which box. The server's demo lift is SAMPLE-B-L2 and its box is box-b-l2:
 # the first real heartbeat from box-b-l2 takes over from the server's stand-in heartbeat.
@@ -41,3 +43,9 @@ screen_bind        = "127.0.0.1"
 screen_port        = 8081
 
 queue_db           = "edge/ulift_queue.db"
+
+# Full-screen page on the Pi's display (edge/screen_kiosk.sh opens it when the desktop starts).
+# The box's own page (default), or the website's lift-performance kiosk, for example:
+#   kiosk_url = "http://192.168.43.10:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1"   (kiosk demo, replay box)
+#   kiosk_url = "http://192.168.43.10:8080/kiosk/?lift=SAMPLE-B-L2"                     (real sensors on B2)
+kiosk_url          = "http://127.0.0.1:8081/"

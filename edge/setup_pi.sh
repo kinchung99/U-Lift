@@ -35,7 +35,8 @@ if [[ -f "$REPO/edge/config.toml" ]]; then
   echo "Kept your edge/config.toml."
 else
   cp "$REPO/edge/config.example.toml" "$REPO/edge/config.toml"
-  echo "Made edge/config.toml from the example. Set api_base in it to the server's address."
+  echo "Made edge/config.toml from the example. Set api_base in it to the server's address"
+  echo "(and for the kiosk demo: source = \"replay\" and kiosk_url, as edge/README.md shows)."
 fi
 
 say "5/6 Device key in /etc/ulift.env (only root can read it; never in git)"
@@ -47,7 +48,7 @@ else
   sudo chmod 600 /etc/ulift.env
 fi
 
-say "6/6 Service ulift-box: runs the box in the background and restarts it if it stops"
+say "6/6 Service ulift-box: runs the box in the background (source and lift from edge/config.toml)"
 sudo tee /etc/systemd/system/ulift-box.service >/dev/null <<UNIT
 [Unit]
 Description=U-Lift Box: rides, P0 alerts, heartbeat and status screen
@@ -58,7 +59,7 @@ Wants=network-online.target
 User=$ME
 WorkingDirectory=$REPO
 EnvironmentFile=-/etc/ulift.env
-ExecStart=$VENV/bin/python edge/ulift_box.py --source i2c
+ExecStart=$VENV/bin/python edge/ulift_box.py
 Restart=always
 RestartSec=3
 
@@ -71,7 +72,7 @@ if ask "Start the box at every boot? (Say no until sensor_check.py passes; you c
   echo "Enabled. It starts after the reboot. Logs: journalctl -u ulift-box -f"
 fi
 
-if ask "Open the status screen full screen when the Pi starts? (desktop auto-login, no screen blanking)"; then
+if ask "Open a page full screen when the Pi starts? (kiosk_url in edge/config.toml; desktop auto-login, no blanking)"; then
   chmod +x "$REPO/edge/screen_kiosk.sh"
   mkdir -p "$HOME/.config/autostart"
   printf '[Desktop Entry]\nType=Application\nName=U-Lift Box screen\nExec="%s"\n' "$REPO/edge/screen_kiosk.sh" \
