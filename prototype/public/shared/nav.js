@@ -9,7 +9,8 @@ UL.navUI = function () {
     { href: '/', label: 'Home', icon: 'home', match: () => path === '/' || path === '/index.html' },
     { href: '/manager/', label: 'JMB Ops', icon: 'ops', match: () => path.startsWith('/manager') },
     { href: '/tech/', label: 'Technician', icon: 'wrench', match: () => path.startsWith('/tech') },
-    { href: '/resident/', label: 'Resident', icon: 'users', match: () => path.startsWith('/resident') || path.startsWith('/p/') }
+    { href: '/resident/', label: 'Resident', icon: 'users', match: () => path.startsWith('/resident') || path.startsWith('/p/') },
+    { href: '/simulator/', label: 'Hardware Studio', icon: 'settings', match: () => path.startsWith('/simulator') }
   ];
   const bar = document.createElement('div');
   bar.className = 'topnav';

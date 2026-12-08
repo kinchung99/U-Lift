@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U-Lift · Hardware Studio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/theme.css">
+</head>
+<body>
+  <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
+  <div class="page">
+    <div class="content-head"><div><h1>Hardware Studio</h1><div class="sub">Hardware Input »» 5G Data Pipe »» 3 Apps Reacting Live — every control calls the real backend</div></div>
+      <span class="pill pill-sim" id="link-pill">SIMULATED controls · REAL endpoints</span></div>
+
+    <div class="studio">
+      <!-- LEFT: virtual lift + Pi 5 controller -->
+      <section class="card">
+        <h3 id="ctl-title"></h3>
+        <div class="grid grid-2 mb8" style="gap:8px">
+          <div><div class="small" style="font-weight:700;margin-bottom:4px">Block</div><select class="select" id="block"></select></div>
+          <div><div class="small" style="font-weight:700;margin-bottom:4px">Lift</div><select class="select" id="liftNo"></select></div>
+        </div>
+        <div class="flex mb8" style="gap:8px"><span id="lift-grade"></span><span class="pill pill-neutral" id="lift-floor">Floor —</span><span class="pill pill-neutral" id="lift-status" style="margin-left:auto"></span></div>
+        <div class="mini-shaft mb8"><div class="mroof"></div><div class="mcable" id="cable"></div>
+          <div class="mcar" id="car" style="top:60px"><span class="pibox">Pi 5 · 5G</span><div class="door"></div><span class="grade-letter" id="car-grade" style="width:26px;height:26px;font-size:13px">A</span></div></div>
+        <div class="esp" id="esp"><span class="led"></span><span id="esp-txt">ESP32-S3 room light</span></div>
+
+        <div class="divider"></div>
+        <div class="ctl"><div><div class="cl">Pi 5 Box Power / 5G Link</div><div class="cs">OFF stops heartbeats → "sensor offline, lift OK via riders"</div></div><button class="switch on" id="sw-pi"></button></div>
+        <div class="ctl"><div><div class="cl">8 AM Rush Hour / Full Car</div><div class="cs">Rides send busy: true — higher shake stays ✓ Good (load-adjusted)</div></div><button class="switch" id="sw-rush"></button></div>
+
+        <div class="divider"></div>
+        <div class="between mb8"><span class="small" style="font-weight:700">Sensor sliders</span><span class="tag">SIMULATED</span></div>
+        <div id="sliders"></div>
+
+        <button class="btn-primary mt16" style="width:100%" id="send-ride"></button>
+        <div class="small muted mt8" id="send-note"></div>
+        <div class="divider"></div>
+        <div class="small mb8" style="font-weight:700">6-step pitch presets</div>
+        <div class="flex" style="flex-wrap:wrap;gap:6px" id="presets"></div>
+      </section>
+
+      <!-- MIDDLE: live 5G pipe -->
+      <section class="col-mid">
+        <div class="pipe">
+          <div class="pt">5G Data Pipe</div>
+          <div class="chev">»»</div>
+          <div class="msg" id="m-rides"><span class="led"></span><div><div class="mm">POST /api/rides</div><div class="md">~0.5 KB ride summary</div></div></div>
+          <div class="msg" id="m-hb"><span class="led"></span><div><div class="mm">POST /api/heartbeat</div><div class="md">every 10 s · offline after 30 s</div></div></div>
+          <div class="msg" id="m-p0"><span class="led"></span><div><div class="mm">POST /api/alerts/p0</div><div class="md">entrapment / QR SOS · priority</div></div></div>
+          <div class="msg" id="m-get"><span class="led"></span><div><div class="mm">GET /api/lifts/{id}</div><div class="md">Pi screen · ESP32-S3 poll</div></div></div>
+          <div class="pkt-head"><span class="small" style="color:#aaa;font-weight:700">Live packet</span><span class="pill pill-sim" id="pkt-badge">SIMULATED</span></div>
+          <div class="pkt" id="pkt">Waiting for a message…</div>
+        </div>
+      </section>
+
+      <!-- RIGHT: 3 apps reacting live -->
+      <section class="grid" style="gap:14px;align-content:start" id="apps"></section>
+    </div>
+  </div>
+
+  <script src="/shared/api.js"></script>
+  <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/demo-bar.js"></script>
+  <script src="/shared/nav.js"></script>
+  <script src="/simulator/studio.js"></script>
+</body>
+</html>

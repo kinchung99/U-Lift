@@ -1,20 +1,22 @@
 'use strict';
 /**
- * Demo simulators for the 6-step guided pitch demo.
+ * Demo simulators for the 6-step guided pitch demo + the Hardware Studio.
  * Steps 1, 3 and 6 are REAL when hardware is present; these endpoints are the
  * labelled SIMULATED fallbacks plus the SIM steps 2, 4, 5. Every injected ride
  * is flagged simulated=1 so screens show the SIMULATED tag.
  *
- *   1 ride       — one realistic box ride on SAMPLE-B-L2
- *   2 rush       — 50 busy 8 AM rides on SAMPLE-A-L1 (stays ✓ Good, load-adjusted)
- *   3 boxoffline — stops the demo box's synthetic heartbeat (sensor offline, lift OK)
- *   4 wear       — compressed door-roller wear on SAMPLE-B-L2: ▲ Watch → ● Act now
- *   5 fakefix    — phase 1: "fixed" but readings stay high → Held
- *                  phase 2: the real fix → ✓ Verified, payment Released
- *   6 p0         — entrapment alert on SAMPLE-B-L2 (reason: test)
- *   reset        — wipe and re-seed everything (demo re-runnable)
+ *   ride       — one realistic box ride (any lift; default SAMPLE-B-L2)
+ *   rush       — 50 busy 8 AM rides on SAMPLE-A-L1 (stays ✓ Good, load-adjusted)
+ *   boxoffline — suspends a box's synthetic heartbeat (sensor offline, lift OK)
+ *   boxonline  — restores it
+ *   hb         — one synthetic heartbeat for a lift's box (studio "Pi 5 ON")
+ *   wear       — compressed door-roller wear: ▲ Watch → ● Act now (any lift)
+ *   fakefix    — phase 1: "fixed" but readings stay high → Held
+ *                phase 2: the real fix → ✓ Verified, payment Released
+ *   p0         — entrapment alert (reason: test)
+ *   reset      — wipe and re-seed everything (demo re-runnable)
  */
-const { db, now, insertRide } = require('./db');
+const { db, now, insertRide, upsertBox } = require('./db');
 const ai = require('./ai');
 const { seed, DEMO_BOX_ID, NORMAL } = require('./seed');
 
@@ -39,6 +41,8 @@ function simRide(liftId, mult = {}, busy = false, source = 'box') {
   };
 }
 
+const boxFor = (liftId) => db.prepare('SELECT * FROM boxes WHERE lift_id = ? ORDER BY last_heartbeat DESC LIMIT 1').get(liftId);
+
 const NOTICE_TEXT = {
   en: (lift, slot) => `Lift maintenance notice: ${lift} will be serviced ${slot}. Please use the other lift in your block during that time. — U-Lift`,
   ms: (lift, slot) => `Notis penyelenggaraan lif: ${lift} akan diselenggara ${slot}. Sila gunakan lif lain di blok anda pada masa itu. — U-Lift`,
@@ -61,10 +65,10 @@ function createNotice(woId) {
 }
 
 /* ---- step 1: one realistic ride (SIM fallback for the real box ride) ---- */
-function demoRide() {
-  const { id } = insertRide(simRide('SAMPLE-B-L2'));
-  const result = ai.processRide('SAMPLE-B-L2');
-  return { ride_id: id, ...result };
+function demoRide(liftId = 'SAMPLE-B-L2', mult = {}, busy = false, source = 'box') {
+  const { id } = insertRide(simRide(liftId, mult, busy, source));
+  const result = ai.processRide(liftId);
+  return { ride_id: id, lift_id: liftId, source, busy, ...result };
 }
 
 /* ---- step 2: 50-ride 8 AM rush replay — must stay ✓ Good (load-adjusted) ---- */
@@ -78,47 +82,68 @@ function demoRush() {
   return { rides: 50, grade: result.grade, load_adjusted: true, stayed_good: ok };
 }
 
-/* ---- step 3: box goes silent (SIM) — sensor offline, lift OK per rider rides ---- */
-function demoBoxOffline() {
-  suppressedBoxes.add(DEMO_BOX_ID);
-  db.prepare(`UPDATE boxes SET sensor_online = 0, state = 'offline_buffer' WHERE id = ?`).run(DEMO_BOX_ID);
-  const riderRides = db.prepare(`SELECT COUNT(*) n FROM rides WHERE lift_id='SAMPLE-B-L2'
-    AND source='rider' AND time > ?`).get(new Date(Date.now() - 24 * 3600e3).toISOString()).n;
-  return { box_id: DEMO_BOX_ID, lift_id: 'SAMPLE-B-L2', rider_rides_24h: riderRides };
+/* ---- step 3: box goes silent / comes back (any lift) ---- */
+function demoBoxOffline(liftId = 'SAMPLE-B-L2') {
+  const box = boxFor(liftId);
+  if (!box) return { error: 'no box fitted to this lift' };
+  suppressedBoxes.add(box.id);
+  db.prepare(`UPDATE boxes SET sensor_online = 0, state = 'offline_buffer' WHERE id = ?`).run(box.id);
+  const riderRides = db.prepare(`SELECT COUNT(*) n FROM rides WHERE lift_id = ? AND source = 'rider' AND time > ?`)
+    .get(liftId, new Date(Date.now() - 24 * 3600e3).toISOString()).n;
+  return { box_id: box.id, lift_id: liftId, rider_rides_24h: riderRides };
 }
 
-/* ---- step 4: 10 days of door-roller wear, compressed — ▲ Watch → ● Act now ---- */
-function demoWear() {
-  const liftId = 'SAMPLE-B-L2';
+function demoBoxOnline(liftId = 'SAMPLE-B-L2') {
+  const box = boxFor(liftId);
+  if (!box) return { error: 'no box fitted to this lift' };
+  suppressedBoxes.delete(box.id);
+  db.prepare(`UPDATE boxes SET sensor_online = 1, state = 'idle', last_heartbeat = ? WHERE id = ?`).run(now(), box.id);
+  return { box_id: box.id, lift_id: liftId, online: true };
+}
+
+/** One synthetic heartbeat from the studio's virtual Pi 5 (any lift). */
+function demoHb(liftId, extra = {}) {
+  let box = boxFor(liftId);
+  const boxId = box ? box.id : `box-studio-${liftId.toLowerCase()}`;
+  suppressedBoxes.delete(boxId);
+  upsertBox({ box_id: boxId, lift_id: liftId, fw: extra.fw || '0.3.0', temp_c: extra.temp_c ?? 41,
+    queue_count: extra.queue_count ?? 0, state: extra.state || 'idle' });
+  return { box_id: boxId, lift_id: liftId, online: true };
+}
+
+/* ---- step 4: 10 days of wear, compressed — ▲ Watch → ● Act now (any lift) ---- */
+function demoWear(liftId = 'SAMPLE-B-L2') {
   const grades = [];
-  // Push door_jolt from its current ~1.5x past the 2.0x fix-now line.
   for (let day = 0; day < 10; day++) {
-    const mult = 1.5 + day * 0.09;
-    for (let i = 0; i < 4; i++) {
-      insertRide({ ...simRide(liftId, { door_jolt: mult, door_sound_db: mult * 0.95 }), time: new Date(Date.now() - (10 - day) * 3 * 3600e3 + i * 600e3).toISOString() });
+    // Two compressed phases: days 0–5 build a Watch drift on past calendar days;
+    // days 6–9 land a dense Act-now burst across yesterday + today so the daily
+    // medians (not just individual rides) cross the 2.0× fix-now line on any lift.
+    const mult = day < 6 ? 1.25 + day * 0.05 : 2.0 + (day - 6) * 0.07;
+    const count = day < 6 ? 6 : 16;
+    const base = day < 6 ? Date.now() - (6 - day) * 20 * 3600e3 : Date.now() - (9 - day) * 6 * 3600e3;
+    for (let i = 0; i < count; i++) {
+      insertRide({ ...simRide(liftId, { door_jolt: mult, door_sound_db: mult * 0.95 }), time: new Date(base + i * 400e3).toISOString() });
     }
-    const r = ai.processRide(liftId);
-    grades.push(r.grade);
+    grades.push(ai.processRide(liftId).grade);
   }
   const lift = db.prepare('SELECT * FROM lifts WHERE id = ?').get(liftId);
   const wo = db.prepare(`SELECT * FROM work_orders WHERE lift_id = ? AND status IN ('draft','approved','fixed')
     ORDER BY created_at DESC LIMIT 1`).get(liftId);
   const noticeId = wo ? createNotice(wo.id) : null;
-  return { grades, final_grade: lift.grade, days_left: lift.days_left, work_order: wo || null, notice_id: noticeId };
+  return { lift_id: liftId, grades, final_grade: lift.grade, days_left: lift.days_left, work_order: wo || null, notice_id: noticeId };
 }
 
-/* ---- step 5: repair proof — fake fix Held, real fix Verified ---- */
-function demoFix(phase = 1) {
-  const liftId = 'SAMPLE-B-L2';
+/* ---- step 5: repair proof — fake fix Held, real fix Verified (any lift) ---- */
+function demoFix(phase = 1, liftId = 'SAMPLE-B-L2') {
   const wo = db.prepare(`SELECT * FROM work_orders WHERE lift_id = ? AND status IN ('draft','approved','fixed','held')
     ORDER BY created_at DESC LIMIT 1`).get(liftId);
   if (!wo) return { error: 'no open work order — run demo wear (step 4) first' };
   if (phase === 1) {
     const proof = ai.markFixed(wo.id);
     // 40 rides with readings still high → sign-off HELD.
-    for (let i = 0; i < 40; i++) insertRide(simRide(liftId, { door_jolt: 2.1 }));
+    for (let i = 0; i < 40; i++) insertRide(simRide(liftId, { door_jolt: 2.1, start_jerk: 2.1 }));
     const events = ai.advanceProofs(liftId);
-    return { phase: 1, work_order: wo.id, before_ratio: proof.before_ratio, result: 'held', events };
+    return { phase: 1, lift_id: liftId, work_order: wo.id, before_ratio: proof.before_ratio, result: 'held', events };
   }
   // phase 2: the real fix — 40 rides back at normal → VERIFIED, payment released.
   // Reset the proof window so phase-1's high readings don't contaminate the check.
@@ -129,14 +154,14 @@ function demoFix(phase = 1) {
   const events = ai.advanceProofs(liftId);
   const proof = db.prepare('SELECT * FROM repair_proofs WHERE work_order_id = ?').get(wo.id);
   ai.processRide(liftId); // grade recovers
-  return { phase: 2, work_order: wo.id, result: 'verified', proof, payment: 'Released', events };
+  return { phase: 2, lift_id: liftId, work_order: wo.id, result: 'verified', proof, payment: 'Released', events };
 }
 
 /* ---- step 6: P0 entrapment (SIM fallback; REAL comes from the box TEST button) ---- */
-function demoP0() {
+function demoP0(liftId = 'SAMPLE-B-L2') {
   const { insertP0 } = require('./db');
   const { id } = insertP0({
-    lift_id: 'SAMPLE-B-L2', reason: 'test', source: 'box',
+    lift_id: liftId, reason: 'test', source: 'box',
     between_floors: [11, 12], car_power: 'on', phones_in_car: 1, own_alarm: false,
     msg_id: `sim-p0-${Date.now()}`
   });
@@ -152,5 +177,5 @@ function reset() {
 
 module.exports = {
   suppressedBoxes, createNotice,
-  demoRide, demoRush, demoBoxOffline, demoWear, demoFix, demoP0, reset
+  demoRide, demoRush, demoBoxOffline, demoBoxOnline, demoHb, demoWear, demoFix, demoP0, reset
 };
