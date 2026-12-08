@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U-Lift · Technician Workbench</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/theme.css">
+</head>
+<body>
+  <div class="topbar">
+    <img class="mark" src="/assets/ulift-mark.svg" alt="U-Lift mark">
+    <span class="title">U-Lift · Technician</span>
+    <span class="spacer"></span>
+    <span id="p0-chip"></span>
+    <span class="live-dot" data-live></span>
+  </div>
+  <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
+
+  <div class="page">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="jobs">Active jobs</button>
+      <button class="tab" data-tab="signals">Sensor signals</button>
+      <button class="tab" data-tab="plan">AI predictions & repair plan</button>
+      <button class="tab" data-tab="proof">Repair proof</button>
+    </div>
+    <div id="tab-body"></div>
+  </div>
+
+  <!-- Full-screen P0 emergency -->
+  <div class="p0-overlay" id="p0-overlay">
+    <div class="inner">
+      <span class="pill pill-p0">P0 · POSSIBLE ENTRAPMENT</span>
+      <h1 id="p0-lift">Lift</h1>
+      <div class="timer" id="p0-timer">00:00</div>
+      <div class="row"><span>Location</span><b id="p0-floors">between floors —</b></div>
+      <div class="row"><span>Car power</span><b id="p0-power">—</b></div>
+      <div class="row"><span>Phones in the car</span><b id="p0-phones">—</b></div>
+      <div class="row"><span>Lift's own alarm pressed</span><b id="p0-alarm">—</b></div>
+      <div class="row"><span>Note</span><b id="p0-note">—</b></div>
+      <button class="btn-light" onclick="talkToCar()">Talk to the car (pilot)</button>
+      <button class="btn-light" onclick="onMyWay()">I'm on my way</button>
+      <button class="btn-outline" onclick="window.location.href='tel:999'">Call Bomba (999)</button>
+      <button class="btn-outline" onclick="clearP0()">Clear P0 — resolve alert</button>
+    </div>
+  </div>
+
+  <script src="/shared/api.js"></script>
+  <script src="/shared/live.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/demo-bar.js"></script>
+  <script src="/tech/tech.js"></script>
+</body>
+</html>

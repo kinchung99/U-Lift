@@ -1,0 +1,153 @@
+/* U-Lift charts.js — inline SVG charts following DESIGN.md §5:
+   one orange series, grey baseline at 1.0×, status bands named on-chart,
+   dashed forecast, no double y-axes / rainbow / 3D, "Simulated data" label. */
+window.UL = window.UL || {};
+
+UL.charts = (function () {
+  const O = '#FF7300', INK = '#2B2B2B', MUTED = '#757575', LINE = '#E6E6E6';
+  const GOOD = '#0AAC23', WATCH = '#FBB315', ACT = '#DC3C3D';
+
+  /**
+   * Drift trend with status bands + dashed forecast.
+   * series: [{day:'2026-11-15', ratio:1.02, rides:9}, ...]
+   * forecastDays: number|null  simulated: bool
+   */
+  function trend(series, { width = 640, height = 220, forecastDays = null, simulated = true } = {}) {
+    const pad = { l: 36, r: 12, t: 10, b: 24 };
+    const w = width - pad.l - pad.r, h = height - pad.t - pad.b;
+    const maxY = Math.max(2.2, ...series.map((p) => p.ratio)) * 1.05;
+    const minY = 0.7;
+    const x = (i) => pad.l + (i / Math.max(series.length - 1, 1)) * w;
+    const y = (v) => pad.t + h - ((v - minY) / (maxY - minY)) * h;
+
+    // status bands: good <1.15, watch 1.15-1.3, act 1.3-2.0+
+    const band = (a, b, fill, label) => {
+      const y1 = y(Math.min(b, maxY)), y2 = y(a);
+      return `<rect x="${pad.l}" y="${Math.min(y1, y2)}" width="${w}" height="${Math.abs(y1 - y2)}" fill="${fill}" opacity="0.12"/>` +
+        `<text x="${pad.l + 4}" y="${Math.min(y1, y2) + 12}" font-size="9" fill="${MUTED}">${label}</text>`;
+    };
+
+    let line = '';
+    series.forEach((p, i) => { line += `${x(i)},${y(p.ratio)} `; });
+
+    // forecast: dashed extension to the 2.0 line
+    let fc = '';
+    if (forecastDays != null && series.length > 1) {
+      const last = series[series.length - 1];
+      const fx = x(series.length - 1) + Math.min(forecastDays, 14) * (w / Math.max(series.length - 1, 1));
+      fc = `<line x1="${x(series.length - 1)}" y1="${y(last.ratio)}" x2="${Math.min(fx, pad.l + w)}" y2="${y(2.0)}"
+        stroke="${O}" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="${pad.l + w - 150}" y="${y(2.0) - 6}" font-size="11" fill="${INK}" font-weight="600">reaches fix-now in ~${Math.round(forecastDays)} days</text>`;
+    }
+
+    const last = series[series.length - 1];
+    return `<svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto" role="img" aria-label="Drift trend">
+      ${band(1.3, maxY, ACT, 'fix now')}
+      ${band(1.15, 1.3, WATCH, 'watch')}
+      ${band(minY, 1.15, GOOD, 'normal')}
+      <line x1="${pad.l}" y1="${y(1)}" x2="${pad.l + w}" y2="${y(1)}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="${pad.l - 30}" y="${y(1) + 4}" font-size="10" fill="${MUTED}">1.0×</text>
+      <polyline points="${line.trim()}" fill="none" stroke="${O}" stroke-width="2.5"/>
+      ${last ? `<circle cx="${x(series.length - 1)}" cy="${y(last.ratio)}" r="4" fill="${O}"/>` : ''}
+      ${fc}
+      ${series.map((p, i) => i % Math.ceil(series.length / 6) === 0
+        ? `<text x="${x(i) - 16}" y="${height - 6}" font-size="9" fill="${MUTED}">${p.day.slice(5)}</text>` : '').join('')}
+      ${simulated ? `<text x="${pad.l + w - 90}" y="${pad.t + 12}" font-size="10" fill="${MUTED}" font-style="italic">Simulated data</text>` : ''}
+    </svg>`;
+  }
+
+  /** 5 horizontal orange bars vs the 1.0× normal line. items: [{label, ratio|null}] */
+  function fingerprintBars(items, { width = 420, rowH = 34, maxRatio = 2.0 } = {}) {
+    const padL = 96, refX = padL + (width - padL - 16) * (1.0 / maxRatio);
+    let rows = '';
+    items.forEach((it, i) => {
+      const y = i * rowH;
+      if (it.ratio == null) {
+        rows += `<text x="0" y="${y + 18}" font-size="12" fill="${INK}" font-weight="600">${it.label}</text>
+          <text x="${padL}" y="${y + 18}" font-size="12" fill="${MUTED}">— not measured on this box</text>`;
+        return;
+      }
+      const barW = Math.min((it.ratio / maxRatio), 1) * (width - padL - 16);
+      const over = it.ratio >= 1.3;
+      rows += `<text x="0" y="${y + 18}" font-size="12" fill="${INK}" font-weight="600">${it.label}</text>
+        <rect x="${padL}" y="${y + 6}" width="${Math.max(barW, 2)}" height="14" rx="7" fill="${over ? ACT : O}"/>
+        <text x="${padL + barW + 6}" y="${y + 18}" font-size="12" fill="${INK}" font-weight="700">${it.ratio.toFixed(2)}×</text>`;
+    });
+    return `<svg viewBox="0 0 ${width} ${items.length * rowH}" style="width:100%;height:auto" role="img" aria-label="Ride fingerprint">
+      <line x1="${refX}" y1="0" x2="${refX}" y2="${items.length * rowH}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="${refX - 24}" y="${items.length * rowH + 0}" font-size="0" fill="none"></text>
+      ${rows}
+      <text x="${refX - 30}" y="${items.length * rowH - 4}" font-size="10" fill="${MUTED}"></text>
+    </svg>`;
+  }
+
+  /** Before vs after bars for repair proof. */
+  function beforeAfter(before, after, { width = 420, height = 160 } = {}) {
+    const max = 2.0, padL = 90;
+    const bw = (v) => (Math.min(v, max) / max) * (width - padL - 20);
+    const row = (label, v, y, color) => `
+      <text x="0" y="${y + 20}" font-size="13" fill="${INK}" font-weight="700">${label}</text>
+      <rect x="${padL}" y="${y + 6}" width="${bw(v)}" height="20" rx="10" fill="${color}"/>
+      <text x="${padL + bw(v) + 8}" y="${y + 21}" font-size="13" fill="${INK}" font-weight="700">${v.toFixed(2)}×</text>`;
+    return `<svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto" role="img" aria-label="Before vs after repair">
+      ${row('Before', before, 12, ACT)}
+      ${row('After', after, 60, after <= 1.15 ? GOOD : ACT)}
+      <line x1="${padL + bw(1)}" y1="4" x2="${padL + bw(1)}" y2="${height - 30}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="0" y="${height - 8}" font-size="11" fill="${MUTED}">1 = this lift's normal · Verified needs under 1.15×</text>
+    </svg>`;
+  }
+
+  /** Simple orange bar chart (downtime per month). data: [{month,hours}] */
+  function bars(data, { width = 560, height = 180, sample = true } = {}) {
+    const pad = { l: 34, b: 24, t: 10 };
+    const max = Math.max(...data.map((d) => d.hours)) * 1.1;
+    const bw = (width - pad.l - 20) / data.length;
+    return `<svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto" role="img" aria-label="Downtime per month">
+      ${data.map((d, i) => {
+        const h = (d.hours / max) * (height - pad.t - pad.b);
+        const x = pad.l + i * bw;
+        return `<rect x="${x + 8}" y="${height - pad.b - h}" width="${bw - 16}" height="${h}" rx="6" fill="${O}"/>
+          <text x="${x + bw / 2}" y="${height - pad.b - h - 4}" font-size="11" fill="${INK}" font-weight="700" text-anchor="middle">${d.hours}</text>
+          <text x="${x + bw / 2}" y="${height - 8}" font-size="10" fill="${MUTED}" text-anchor="middle">${d.month}</text>`;
+      }).join('')}
+      ${sample ? `<text x="${width - 70}" y="${pad.t + 8}" font-size="10" fill="${MUTED}" font-style="italic">Sample</text>` : ''}
+    </svg>`;
+  }
+
+  /** Mechanical cutaway diagram: lift shaft with risk highlights.
+      risks: [{part, status}] — parts coloured by risk, rest stay neutral. */
+  const PART_META = {
+    door_rollers_track: { label: 'Door rollers / track' },
+    brake: { label: 'Brake / brake switch' },
+    door_locks: { label: 'Door locks / contacts' },
+    guide_shoes: { label: 'Guide shoes / rails' },
+    levelling_drive: { label: 'Levelling / drive' }
+  };
+  function liftDiagram(risks, { width = 260, height = 320 } = {}) {
+    const color = (part) => {
+      const r = risks.find((x) => x.part === part);
+      if (!r || r.status === 'no_data') return '#C9C9C9';
+      return r.status === 'high' ? ACT : r.status === 'medium' ? WATCH : GOOD;
+    };
+    return `<svg viewBox="0 0 ${width} ${height}" style="width:100%;max-width:${width}px;height:auto" role="img" aria-label="Lift mechanical diagram">
+      <rect x="40" y="10" width="150" height="300" fill="none" stroke="${LINE}" stroke-width="2" rx="8"/>
+      <rect x="66" y="120" width="98" height="120" fill="#fff" stroke="${INK}" stroke-width="2" rx="10"/>
+      <rect x="98" y="120" width="34" height="120" fill="none" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="86" y="248" width="58" height="14" rx="4" fill="${color('levelling_drive')}"/>
+      <rect x="70" y="128" width="14" height="104" rx="3" fill="${color('guide_shoes')}"/>
+      <rect x="146" y="128" width="14" height="104" rx="3" fill="${color('guide_shoes')}"/>
+      <circle cx="96" cy="104" r="8" fill="${color('door_rollers_track')}"/>
+      <circle cx="134" cy="104" r="8" fill="${color('door_rollers_track')}"/>
+      <rect x="96" y="196" width="38" height="10" rx="3" fill="${color('door_locks')}"/>
+      <rect x="120" y="30" width="14" height="88" rx="3" fill="${color('brake')}"/>
+      <text x="8" y="60" font-size="9" fill="${MUTED}" transform="rotate(-90 8 60)">SHAFT</text>
+      <text x="200" y="108" font-size="10" fill="${INK}">rollers</text>
+      <text x="200" y="140" font-size="10" fill="${INK}">brake</text>
+      <text x="200" y="205" font-size="10" fill="${INK}">locks</text>
+      <text x="200" y="262" font-size="10" fill="${INK}">levelling</text>
+      <text x="200" y="180" font-size="10" fill="${INK}">shoes</text>
+    </svg>`;
+  }
+
+  return { trend, fingerprintBars, beforeAfter, bars, liftDiagram, PART_META };
+})();

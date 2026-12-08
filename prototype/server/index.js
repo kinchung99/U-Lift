@@ -188,11 +188,15 @@ app.get('/api/lifts/:id/full', (req, res) => {
   const wos = dbm.db.prepare('SELECT * FROM work_orders WHERE lift_id = ? ORDER BY created_at DESC').all(lift.id);
   const proofs = dbm.db.prepare(`SELECT rp.* FROM repair_proofs rp
     JOIN work_orders w ON w.id = rp.work_order_id WHERE w.lift_id = ?`).all(lift.id);
+  const box = dbm.db.prepare('SELECT * FROM boxes WHERE lift_id = ? ORDER BY last_heartbeat DESC LIMIT 1').get(lift.id) || null;
+  const latestRide = dbm.db.prepare('SELECT * FROM rides WHERE lift_id = ? ORDER BY time DESC LIMIT 1').get(lift.id) || null;
   res.json({
     lift, trend, forecast_days_left: lift.days_left,
     work_orders: wos, proofs,
+    box, baselines: ai.getBaselines(lift.id), latest_ride: latestRide,
     risk_leaderboard: ai.riskLeaderboard(lift.id),
     open_p0: !!dbm.getOpenP0(lift.id),
+    p0: dbm.getOpenP0(lift.id) || null,
     rider_rides_24h: dbm.riderRidesLast24h(lift.id)
   });
 });
