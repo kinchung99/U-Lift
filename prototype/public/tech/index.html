@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U-Lift · Technician</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/theme.css">
+</head>
+<body>
+  <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
+  <div class="shell">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content" id="content"></main>
+  </div>
+
+  <!-- Full-screen P0 Rescue -->
+  <div class="p0-overlay" id="p0-overlay">
+    <div class="inner">
+      <span class="pill pill-p0">P0 · POSSIBLE ENTRAPMENT</span>
+      <h1 id="p0-lift" style="margin-top:10px">Lift</h1>
+      <div class="timer" id="p0-timer">00:00</div>
+      <div class="row"><span>Lift</span><b id="p0-lift2">—</b></div>
+      <div class="row"><span>Stuck</span><b id="p0-floors">—</b></div>
+      <div class="row"><span>Car power</span><b id="p0-power">—</b></div>
+      <div class="row"><span>People inside</span><b id="p0-people">—</b></div>
+      <div class="row"><span>Elderly / OKU priority</span><b id="p0-oku">—</b></div>
+      <div class="row"><span>Lift's own alarm</span><b id="p0-alarm">—</b></div>
+      <div class="row"><span>Resident message</span><b id="p0-note">—</b></div>
+      <button class="btn-light" onclick="UL.tech.talk()">Talk to the car</button>
+      <button class="btn-light" onclick="UL.tech.enroute()">I'm on my way</button>
+      <button class="btn-outline" onclick="location.href='tel:999'">Call Bomba (999)</button>
+      <button class="btn-outline" onclick="UL.tech.clear()">Clear P0</button>
+    </div>
+  </div>
+
+  <script src="/shared/api.js"></script>
+  <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/demo-bar.js"></script>
+  <script src="/shared/nav.js"></script>
+  <script src="/tech/tech.js"></script>
+</body>
+</html>

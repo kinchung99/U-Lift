@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U-Lift · Resident</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/theme.css">
+</head>
+<body>
+  <div class="mobile-wrap">
+    <div class="phone" id="phone">
+      <div class="pstatus"><span class="mono">9:41</span><span class="flex" style="gap:6px"><span class="pill-5g" style="padding:2px 8px" id="p5g"></span><span id="pbatt" style="color:var(--ul-orange)"></span></span></div>
+      <div class="phead"><img class="mark" src="/assets/ulift-mark.svg" alt="U-Lift"><span class="ttl" data-t="app_title">U-Lift · Resident</span>
+        <span style="margin-left:auto" class="tabs" id="lang-chips"></span></div>
+      <div class="pscroll pbody active" id="tab-home"></div>
+      <div class="pbody" id="tab-qr"></div>
+      <div class="pbody" id="tab-chat"></div>
+      <div class="pbody" id="tab-me"></div>
+      <div class="tabbar" id="tabbar"></div>
+    </div>
+    <aside class="companion">
+      <div class="card mb16"><h3 data-t="guide_title"></h3>
+        <div class="row"><span class="tag orange">1</span><span class="small" data-t="guide_1"></span></div>
+        <div class="row"><span class="tag orange">2</span><span class="small" data-t="guide_2"></span></div>
+        <div class="row"><span class="tag orange">3</span><span class="small" data-t="guide_3"></span></div></div>
+      <div class="card" id="sticker"></div>
+    </aside>
+  </div>
+
+  <script src="/shared/api.js"></script>
+  <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/mobile.js"></script>
+  <script src="/shared/demo-bar.js"></script>
+  <script src="/shared/nav.js"></script>
+  <script src="/resident/resident.js"></script>
+</body>
+</html>
