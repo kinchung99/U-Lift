@@ -84,6 +84,12 @@ All device calls send header `X-Device-Key: <shared-secret>`; a wrong/missing ke
   `act_now` → red · `out_of_service` → dim white · `sensor_offline` → slow blue blink · `p0` → fast red blink.
   It polls every 2 s and sends the device key (this endpoint asks for it). Payload is <300 bytes.
 
+## Kiosk page — `GET /kiosk/`
+
+A read-only lift-performance board for the Pi's 7-inch screen (800×480, scales to any screen). Options:
+`?lift=` (focus, default `SAMPLE-B-L2`), `?box=` (the lift whose Pi box is shown), `?rotate=20`.
+An open P0 takes the focus. The Pi opens it full screen from `kiosk_url` in `edge/config.toml`.
+
 ## Demo box identity
 
 The seeded demo lift is `SAMPLE-B-L2` (QR `LB-0212`); its designated box id is **`box-b-l2`**.
