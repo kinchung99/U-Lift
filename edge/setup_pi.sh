@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # One-time setup of the U-Lift Box on a Raspberry Pi 5 (Raspberry Pi OS 64-bit, Bookworm or newer).
 # From the repo folder on the Pi:   bash edge/setup_pi.sh
+# Without a keyboard (over ssh, or run by an AI agent):   ULIFT_ASSUME_YES=1 bash edge/setup_pi.sh
+#   answers yes to every question and never asks for the key (put it in /etc/ulift.env first).
 # Safe to run again: it keeps your settings and asks before anything you might not want.
 set -euo pipefail
 
@@ -8,7 +10,11 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ME="$(id -un)"
 VENV="$HOME/ulift"
 say() { printf '\n== %s\n' "$*"; }
-ask() { local a; read -r -p "$1 [y/N] " a; [[ "$a" =~ ^[Yy] ]]; }
+ask() {
+  local a
+  if [[ "${ULIFT_ASSUME_YES:-}" == 1 ]]; then echo "$1 [y/N] y  (ULIFT_ASSUME_YES=1)"; return 0; fi
+  read -r -p "$1 [y/N] " a; [[ "$a" =~ ^[Yy] ]]
+}
 
 if [[ $EUID -eq 0 ]]; then
   echo "Run this as your normal user, not with sudo. It asks for sudo itself when it needs it."; exit 1
@@ -42,6 +48,8 @@ fi
 say "5/6 Device key in /etc/ulift.env (only root can read it; never in git)"
 if sudo test -f /etc/ulift.env; then
   echo "Kept /etc/ulift.env."
+elif [[ "${ULIFT_ASSUME_YES:-}" == 1 ]]; then
+  echo "No /etc/ulift.env yet. Add one line, ULIFT_DEVICE_KEY=<the server's key>, with: sudo nano /etc/ulift.env"
 else
   read -r -s -p "Paste the server's ULIFT_DEVICE_KEY (or press Enter to add it later): " KEY; echo
   printf 'ULIFT_DEVICE_KEY=%s\n' "$KEY" | sudo tee /etc/ulift.env >/dev/null

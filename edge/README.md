@@ -50,7 +50,7 @@ The Pi runs a made-up lift that sends SIMULATED rides to the website, and its sc
    source    = "replay"
    kiosk_url = "http://<laptop-ip>:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1"
    ```
-3. **Make it start by itself:** run `bash edge/setup_pi.sh` and say yes to "start at every boot" and "open a page full screen", then `sudo reboot`.
+3. **Make it start by itself:** run `bash edge/setup_pi.sh` and say yes to "start at every boot" and "open a page full screen", then `sudo reboot`. Over ssh or from an AI agent, with no keyboard: put the key in `/etc/ulift.env` first, then run `ULIFT_ASSUME_YES=1 bash edge/setup_pi.sh`.
 
 **What you'll see:**
 
