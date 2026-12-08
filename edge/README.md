@@ -29,7 +29,7 @@ The Pi 5 program for the U-Lift Box, plus the tools to set up the real Pi and to
 | 3. Set up | `cd ~/U-Lift && bash edge/setup_pi.sh`, then `sudo reboot` | "Done. Reboot now" |
 | 4. Check the hardware | `~/ulift/bin/python edge/sensor_check.py` | Every line `PASS`: \|a\| about 9.8 m/s², pressure about 1000 hPa, noise under 50 cm. Each `FAIL` says what to fix |
 | 5. Test on your own | Terminal 1: `python3 edge/mock_api.py`<br>Terminal 2: `~/ulift/bin/python edge/ulift_box.py --source i2c --api http://127.0.0.1:8080 --lift TEST-BENCH-L1 --box bench-box`<br>Carry the box up a flight of stairs | The screen page `http://127.0.0.1:8081/` shows the ride. For stairs, set `ride_start_hpa_s = 0.02` |
-| 6. Connect to Chan's server | On the laptop: `cd prototype && npm ci && cp .env.example .env`, put the key in `.env`, then `npm start` (port 8080; needs Node 22)<br>On the Pi: put the laptop's address in `api_base` in `edge/config.toml`, then `python3 edge/contract_check.py --url http://<laptop-ip>:8080 --key <key>` | `0 failed`: the Pi reaches the server over the hotspot |
+| 6. Connect to Chan's server | On the laptop: `cd prototype && npm ci && cp .env.example .env`, put the key in `.env`, then `npm run start:local` (port 8080; needs Node 22). Plain `npm start` ignores `.env`, and then the server checks no key<br>On the Pi: put the laptop's address in `api_base` in `edge/config.toml`, then `python3 edge/contract_check.py --url http://<laptop-ip>:8080 --key <key>` | `0 failed`: the Pi reaches the server over the hotspot |
 | 7. Run the box | `sudo systemctl start ulift-box` (it reads the key from `/etc/ulift.env`). Logs: `journalctl -u ulift-box -f`<br>By hand instead: `ULIFT_DEVICE_KEY=<key> ~/ulift/bin/python edge/ulift_box.py --source i2c` | On `http://<laptop-ip>:8080/manager/` → Lift Hardware → B2: the box is **Online**, and each ride appears tagged **REAL** |
 | 8. Start by itself | `bash edge/setup_pi.sh` again: say yes to "start at every boot" and to the full-screen screen | After a reboot, the box runs and its page opens full screen |
 
@@ -43,7 +43,7 @@ The Pi runs a made-up lift that sends SIMULATED rides to the website, and its sc
 
 *The kiosk page (`/kiosk/` on the server) at 800×480, captured on 9 Dec with the server's seeded demo data and a replay box. Everything on it is SIMULATED.*
 
-1. **Laptop:** start the server (`cd prototype && npm start`). Check that `http://localhost:8080/kiosk/` opens in a browser.
+1. **Laptop:** start the server with its key (`cd prototype && npm run start:local`, after putting the key in `.env`). Check that `http://localhost:8080/kiosk/` opens in a browser.
 2. **Pi:** in `edge/config.toml`, set:
    ```toml
    api_base  = "http://<laptop-ip>:8080"
