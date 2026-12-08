@@ -192,10 +192,15 @@ app.get('/api/lifts/:id/full', (req, res) => {
   const box = dbm.db.prepare('SELECT * FROM boxes WHERE lift_id = ? ORDER BY last_heartbeat DESC LIMIT 1').get(lift.id) || null;
   const latestRide = dbm.db.prepare('SELECT * FROM rides WHERE lift_id = ? ORDER BY time DESC LIMIT 1').get(lift.id) || null;
   res.json({
-    lift, trend, forecast_days_left: lift.days_left,
+    // status from the grade (p0 and sensor offline are shown from their own fields)
+    lift: { ...lift, status: ai.deviceStatus(lift, null, true, false) },
+    trend, forecast_days_left: lift.days_left,
     work_orders: wos, proofs,
     box, baselines: ai.getBaselines(lift.id), latest_ride: latestRide,
     risk_leaderboard: ai.riskLeaderboard(lift.id),
+    // Real sensor rides so far: their own normal is learned after baseline_min_samples of them.
+    real_rides: dbm.db.prepare('SELECT COUNT(*) n FROM rides WHERE lift_id = ? AND simulated = 0').get(lift.id).n,
+    baseline_min_samples: ai.BASELINE_MIN_SAMPLES,
     open_p0: !!dbm.getOpenP0(lift.id),
     p0: dbm.getOpenP0(lift.id) || null,
     rider_rides_24h: dbm.riderRidesLast24h(lift.id)

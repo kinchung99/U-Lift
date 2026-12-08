@@ -41,11 +41,19 @@ UL.tech = (function () {
       state.sibling = sib ? (await UL.api.get(`/api/lifts/${sib}/full`)).data : null;
     } catch {}
   }
-  function baseMap(busy) {
-    const m = {};
-    (state.full?.baselines || []).forEach((b) => { if (b.busy === busy) m[b.metric] = b.normal; });
-    (state.full?.baselines || []).forEach((b) => { if (!(b.metric in m)) m[b.metric] = b.normal; });
+  // Like with like: a real ride is compared with the normal learned from real rides only.
+  function baseMap(busy, origin = 'sim') {
+    const m = {}, rows = (state.full?.baselines || []).filter((b) => (b.origin || 'sim') === origin);
+    rows.forEach((b) => { if (b.busy === busy) m[b.metric] = b.normal; });
+    rows.forEach((b) => { if (!(b.metric in m)) m[b.metric] = b.normal; });
     return m;
+  }
+  const originOfRide = (ride) => (ride && !ride.simulated ? 'real' : 'sim');
+  // A real box with no normal yet: show its raw readings and how far the learning has got.
+  function learningNote(ride, f) {
+    const need = f.baseline_min_samples || 20, have = Math.min(f.real_rides || 0, need);
+    return `<p class="small">Learning this box's own normal: <b>${have} of ${need}</b> real rides. The AI grades it after that.</p>
+      <div class="muted small">Start jerk ${fmt(ride.start_jerk)} · stop jolt ${fmt(ride.stop_jolt)} · shake ${fmt(ride.shake_rms)} · door jolt ${fmt(ride.door_jolt)} · top speed ${fmt(ride.top_speed_mps, ' m/s')}</div>`;
   }
   const ratio = (v, b) => (v == null || !b ? null : v / b);
   const wo = () => state.wos.find((w) => w.lift_id === state.lift && ['draft', 'approved', 'fixed', 'held'].includes(w.status)) || state.wos.find((w) => w.lift_id === state.lift);
@@ -68,10 +76,11 @@ UL.tech = (function () {
   }
   function fingerprintCard() {
     const f = state.full, ride = f.latest_ride; if (!ride) return '<div class="card"><h3>Latest ride fingerprint</h3><p class="muted small">No rides yet.</p></div>';
-    const base = baseMap(ride.busy ? 1 : 0);
+    const base = baseMap(ride.busy ? 1 : 0, originOfRide(ride));
+    const learning = originOfRide(ride) === 'real' && !Object.keys(base).length;
     const fp = [['Start jerk', 'start_jerk'], ['Stop jolt', 'stop_jolt'], ['Shake (RMS)', 'shake_rms'], ['Door jolt', 'door_jolt'], ['Top speed', 'top_speed_mps']].map(([label, k]) => ({ label, ratio: ratio(ride[k], base[k]) }));
     return `<div class="card"><div class="between mb8"><h3>${i('activity')} Latest ride fingerprint</h3>${ride.simulated ? '<span class="pill pill-sim">SIMULATED</span>' : '<span class="pill pill-real">REAL</span>'}</div>
-      ${C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Roof Pi box · 5G' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div></div>`;
+      ${learning ? learningNote(ride, f) : C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Roof Pi box · 5G' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div></div>`;
   }
   async function rideStream(elId) {
     try {
@@ -104,7 +113,7 @@ UL.tech = (function () {
 
   /* ---------- view 2: Sensor Signals ---------- */
   function vSignals() {
-    const f = state.full, ride = f.latest_ride || {}, base = baseMap(ride.busy ? 1 : 0);
+    const f = state.full, ride = f.latest_ride || {}, base = baseMap(ride.busy ? 1 : 0, originOfRide(f.latest_ride));
     const m = (k, u = '') => ({ v: fmt(ride[k], u), b: base[k] != null ? fmt(base[k], u) : '—', r: ratio(ride[k], base[k]) });
     const tile = (label, x) => `<div class="tile"><div class="k">${label}</div><div class="v">${x.v}</div><div class="muted small">normal ${x.b}${x.r != null ? ` · ${x.r.toFixed(2)}×` : ''}</div></div>`;
     $('view').innerHTML = `

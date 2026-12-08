@@ -27,6 +27,13 @@ const PART_RULES = [
 const GRADES = { A: 'good', B: 'good', C: 'watch', D: 'act_now', E: 'out_of_service' };
 const BASELINE_MIN_SAMPLES = 20;
 
+/* Compare like with like: simulated rides against the normal learned from simulated
+   rides, real sensor rides against the normal learned from real rides. A real Pi box
+   on a lift with simulated history is never graded against made-up numbers: its rides
+   are shown, but only graded once it has its own normal (BASELINE_MIN_SAMPLES rides). */
+const ORIGINS = ['sim', 'real'];
+const originOf = (r) => (r.simulated ? 'sim' : 'real');
+
 const median = (xs) => {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
@@ -37,19 +44,21 @@ const mean = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nul
 
 /* ---------- baselines ---------- */
 
-/** Learn (lift, busy, metric) normals from history; skip metrics that are all null. */
+/** Learn (lift, busy, metric, origin) normals from history; skip metrics that are all null. */
 function learnBaselines(liftId) {
   const rides = db.prepare('SELECT * FROM rides WHERE lift_id = ?').all(liftId);
-  for (const busy of [0, 1]) {
-    const bucket = rides.filter((r) => r.busy === busy);
-    for (const metric of METRICS) {
-      const vals = bucket.map((r) => r[metric]).filter((v) => v != null);
-      if (vals.length < BASELINE_MIN_SAMPLES) continue;
-      const exists = db.prepare('SELECT 1 FROM baselines WHERE lift_id=? AND busy=? AND metric=?')
-        .get(liftId, busy, metric);
-      if (exists) continue; // keep the original "normal" stable during the demo
-      db.prepare('INSERT INTO baselines (lift_id, busy, metric, normal, samples) VALUES (?,?,?,?,?)')
-        .run(liftId, busy, metric, median(vals), vals.length);
+  for (const origin of ORIGINS) {
+    for (const busy of [0, 1]) {
+      const bucket = rides.filter((r) => r.busy === busy && originOf(r) === origin);
+      for (const metric of METRICS) {
+        const vals = bucket.map((r) => r[metric]).filter((v) => v != null);
+        if (vals.length < BASELINE_MIN_SAMPLES) continue;
+        const exists = db.prepare('SELECT 1 FROM baselines WHERE lift_id=? AND busy=? AND metric=? AND origin=?')
+          .get(liftId, busy, metric, origin);
+        if (exists) continue; // keep the original "normal" stable during the demo
+        db.prepare('INSERT INTO baselines (lift_id, busy, metric, origin, normal, samples) VALUES (?,?,?,?,?,?)')
+          .run(liftId, busy, metric, origin, median(vals), vals.length);
+      }
     }
   }
 }
@@ -59,11 +68,25 @@ function getBaselines(liftId) {
 }
 
 /** Quiet baseline, falling back to busy baseline (and vice versa) if one bucket is empty. */
-function baselineFor(liftId, metric, busy) {
-  const rows = getBaselines(liftId);
+function baselineFor(liftId, metric, busy, origin = 'sim') {
+  const rows = getBaselines(liftId).filter((b) => b.origin === origin);
   const own = rows.find((b) => b.metric === metric && b.busy === busy);
   const other = rows.find((b) => b.metric === metric && b.busy !== busy);
   return (own || other) ? (own || other).normal : null;
+}
+
+/** Median ÷ own normal for one metric, per origin; origins with no normal yet are skipped. Worst wins. */
+function metricRatio(liftId, rides, metric, busy, minVals = 2) {
+  let worst = null;
+  for (const origin of ORIGINS) {
+    const vals = rides.filter((r) => originOf(r) === origin).map((r) => r[metric]).filter((v) => v != null);
+    if (vals.length < minVals) continue;
+    const base = baselineFor(liftId, metric, busy, origin);
+    if (!base) continue;
+    const ratio = median(vals) / base;
+    if (worst == null || ratio > worst) worst = ratio;
+  }
+  return worst;
 }
 
 /* ---------- drift ---------- */
@@ -86,20 +109,17 @@ function dailyDrift(liftId, days = 14) {
     // First-ride guard: drop a lone start-jerk outlier on the day's first ride.
     const sorted = [...rs].sort((a, b) => a.time.localeCompare(b.time));
     const first = sorted[0];
-    const baseJerk = baselineFor(liftId, 'start_jerk', first.busy);
+    const baseJerk = baselineFor(liftId, 'start_jerk', first.busy, originOf(first));
     let cleaned = sorted;
     if (baseJerk && first.start_jerk != null && first.start_jerk > 3 * baseJerk && sorted.length > 1) {
       cleaned = sorted.slice(1); // ignore the start-up spike for this day
     }
     let worst = 1.0;
     let worstMetric = null;
+    const busyDay = median(cleaned.map((r) => r.busy)) >= 0.5 ? 1 : 0;
     for (const metric of METRICS) {
-      const vals = cleaned.map((r) => r[metric]).filter((v) => v != null);
-      if (vals.length < 2) continue;
-      const base = baselineFor(liftId, metric, median(cleaned.map((r) => r.busy)) >= 0.5 ? 1 : 0);
-      if (!base || base === 0) continue;
-      const ratio = median(vals) / base;
-      if (ratio > worst) { worst = ratio; worstMetric = metric; }
+      const ratio = metricRatio(liftId, cleaned, metric, busyDay);
+      if (ratio != null && ratio > worst) { worst = ratio; worstMetric = metric; }
     }
     series.push({ day, ratio: worst, metric: worstMetric, rides: rs.length });
   }
@@ -187,20 +207,25 @@ function riskLeaderboard(liftId) {
   const board = PART_RULES.map((rule) => {
     let score = null;
     const detail = [];
+    const recent = recentRides(liftId, 7);
     for (const metric of rule.metrics) {
-      const base = baselineFor(liftId, metric, 0);
-      const rides = recentRides(liftId, 7).map((r) => r[metric]).filter((v) => v != null);
-      if (base == null || rides.length < 2) { detail.push({ metric, ratio: null }); continue; }
-      let ratio;
-      if (rule.part === 'door_locks' && metric === 'door_close_s') {
-        // Outlier-driven: doors that fail to close first time look like big spikes.
-        const outliers = rides.filter((v) => v > 1.5 * base).length;
-        ratio = 1 + (outliers / rides.length) * 3;
-      } else {
-        ratio = median(rides) / base;
+      let ratio = null;
+      for (const origin of ORIGINS) {  // like with like: each origin against its own normal
+        const base = baselineFor(liftId, metric, 0, origin);
+        const rides = recent.filter((r) => originOf(r) === origin).map((r) => r[metric]).filter((v) => v != null);
+        if (base == null || rides.length < 2) continue;
+        let r;
+        if (rule.part === 'door_locks' && metric === 'door_close_s') {
+          // Outlier-driven: doors that fail to close first time look like big spikes.
+          const outliers = rides.filter((v) => v > 1.5 * base).length;
+          r = 1 + (outliers / rides.length) * 3;
+        } else {
+          r = median(rides) / base;
+        }
+        ratio = Math.max(ratio ?? 0, r);
       }
       detail.push({ metric, ratio });
-      score = Math.max(score ?? 0, ratio);
+      if (ratio != null) score = Math.max(score ?? 0, ratio);
     }
     return {
       part: rule.part,
@@ -233,9 +258,8 @@ function advanceProofs(liftId) {
     // After ~40 rides: mean drift vs baseline decides Verified or Held.
     const ratios = [];
     for (const metric of METRICS) {
-      const vals = postRides.map((r) => r[metric]).filter((v) => v != null);
-      const base = baselineFor(liftId, metric, 0);
-      if (base && vals.length >= 2) ratios.push(median(vals) / base);
+      const r = metricRatio(liftId, postRides, metric, 0);
+      if (r != null) ratios.push(r);
     }
     const after = ratios.length ? Math.max(...ratios) : 1.0;
     const result = after < 1.15 ? 'verified' : after >= 1.3 ? 'held' : 'pending';
@@ -306,7 +330,7 @@ function deviceStatus(lift, openP0, sensorOnline, hasBox) {
 }
 
 module.exports = {
-  METRICS, PART_RULES, GRADES,
+  METRICS, PART_RULES, GRADES, BASELINE_MIN_SAMPLES, originOf,
   learnBaselines, getBaselines, dailyDrift, currentDrift,
   forecastDaysLeft, gradeFromDrift, likelyPart,
   riskLeaderboard, processRide, markFixed, advanceProofs, deviceStatus
