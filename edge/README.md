@@ -7,7 +7,7 @@ The Pi 5 program for the U-Lift Box, plus the tools to set up the real Pi and to
 | `ulift_box.py` | **The box.** It reads the sensors, detects rides, raises P0, queues and sends, and serves the screen page |
 | `setup_pi.sh` | **One-time Pi setup**: packages, I2C, Python environment, settings, device key, boot service, full-screen page |
 | `sensor_check.py` | **First hardware check.** It tests the I2C bus, both sensors, the LED and the button, and says what to fix |
-| `screen_kiosk.sh` | Opens the status page full screen when the Pi starts (set up by `setup_pi.sh`) |
+| `screen_kiosk.sh` | Opens `kiosk_url` from `config.toml` full screen when the Pi starts (set up by `setup_pi.sh`): the box's own page, or the website's kiosk |
 | `config.example.toml` | Settings. `setup_pi.sh` copies it to `config.toml`, which git ignores |
 | `requirements.txt` | Sensor libraries for the Pi |
 | `mock_api.py` | A stand-in server for testing the Pi with no laptop (Python only, answers like the real one) |
@@ -34,6 +34,35 @@ The Pi 5 program for the U-Lift Box, plus the tools to set up the real Pi and to
 | 8. Start by itself | `bash edge/setup_pi.sh` again: say yes to "start at every boot" and to the full-screen screen | After a reboot, the box runs and its page opens full screen |
 
 **A real box learns its own normal.** The server compares a real box only with its own first 20 real rides. Until then, the dashboard shows the readings and "Learning this box's own normal: n of 20" instead of a grade. So for tests use `TEST-BENCH-L1`, as in step 5, and keep the demo lift `SAMPLE-B-L2` for the real lift.
+
+## Kiosk demo: the Pi's screen shows the website, with SIMULATED data
+
+The Pi runs a made-up lift that sends SIMULATED rides to the website, and its screen shows the website's lift-performance board in full screen.
+
+<img src="../assets/screens/kiosk-800x480.png" alt="The kiosk page at 800×480: header with SIMULATED DATA and Live; a grid of 13 lifts with grades (B2 grade C, D1 grade D, F1 stopped, the Pi lift grade A); Block B Lift 2 in focus with a Watch pill, grade C, 1.49 times drift, about 12 days to fix-now and its drift trend; the Pi box card showing Online, heard 2 s ago; the latest ride from the Pi lift tagged SIM; and a strip of the last rides, all tagged SIM." width="100%">
+
+*The kiosk page (`/kiosk/` on the server) at 800×480, captured on 9 Dec with the server's seeded demo data and a replay box. Everything on it is SIMULATED.*
+
+1. **Laptop:** start the server (`cd prototype && npm start`). Check that `http://localhost:8080/kiosk/` opens in a browser.
+2. **Pi:** in `edge/config.toml`, set:
+   ```toml
+   api_base  = "http://<laptop-ip>:8080"
+   source    = "replay"
+   kiosk_url = "http://<laptop-ip>:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1"
+   ```
+3. **Make it start by itself:** run `bash edge/setup_pi.sh` and say yes to "start at every boot" and "open a page full screen", then `sudo reboot`.
+
+**What you'll see:**
+
+- **The building:** every lift with its grade, the AI's drift and its status. An open P0 is shown first.
+- **B2 in focus:** its drift trend and the days until fix-now.
+- **The Pi box:** Online, last heard, queue.
+- **Rides:** a new ride from the Pi lift every 30 to 40 s or so, tagged SIM.
+- **P0:** a red banner, with the focus moved to that lift. To test it, run `curl -X POST http://127.0.0.1:8081/test-p0` on the Pi, or hold the TEST button (GPIO27, if wired) for 3 s. Clear it from the technician page.
+
+**Page options:** `?lift=` (the lift in focus), `?box=` (the lift whose Pi box is shown) and `?rotate=20` (move the focus to the next lift every 20 s).
+
+**Later, with real sensors:** set `source = "i2c"` and `kiosk_url = "http://<laptop-ip>:8080/kiosk/?lift=SAMPLE-B-L2"`, then `sudo systemctl restart ulift-box`.
 
 ## Run it without the Pi (any laptop)
 
@@ -79,6 +108,7 @@ python3 edge/ulift_box.py --source replay --speed 10        # screen: http://127
 | No ride when the box moves | Check the barometer noise in `sensor_check`. For stairs, set `ride_start_hpa_s = 0.02` and don't stop on the landings |
 | Floor numbers drift | Air pressure changes with the weather: restart the box at a known floor |
 | Nothing at boot | `systemctl status ulift-box` and `journalctl -u ulift-box -f` |
+| Kiosk doesn't open (the desktop stays) | The Pi waits until `kiosk_url` answers. Open that address in a browser: is the server running on the laptop, and is the address right? |
 
 ## What was tested, and what wasn't
 These tests ran on 8–9 Dec 2026 on a laptop:
@@ -89,7 +119,8 @@ These tests ran on 8–9 Dec 2026 on a laptop:
 - **Real-sensor code path, with stand-in sensor drivers:** a 9 m climb at 1 m/s gave ride 0 → 3 (9.7 s, 1.04 m/s), labelled REAL.
 - **Failures:** with a wrong key, rides stayed queued and arrived once the key was right. Rides refused as bad data were dropped. While offline, rides were kept and P0 went first.
 - **`sensor_check.py`:** run with no I2C bus and with stand-in sensors, including a barometer answering at 0x76. `setup_pi.sh` passes `shellcheck`.
+- **Kiosk (9 Dec):** the `/kiosk/` page in headless Chromium at 800×480, with a replay box sending SIMULATED rides: the page updated live, a TEST P0 moved the focus to the Pi lift and showed the red banner, and clearing it brought B2 back. `screen_kiosk.sh` read `kiosk_url` from the config, waited for the page and opened it (with a stand-in for Chromium). Both scripts pass `shellcheck`.
 
-**Not tested yet:** real sensors, the LED and button, a real lift, the boot service and the full-screen page on a Pi, and the ESP32-S3 sketch.
+**Not tested yet:** real sensors, the LED and button, a real lift, the boot service, Chromium and the kiosk on the Pi's own screen, and the ESP32-S3 sketch.
 
 **Provenance:** `ulift_box.py`, `setup_pi.sh`, `sensor_check.py`, `screen_kiosk.sh`, `mock_api.py` and the config were written with Claude (Anthropic), not CodeBuddy. `fake_box.py` and `contract_check.py` are Chan's.

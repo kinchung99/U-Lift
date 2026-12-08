@@ -97,6 +97,10 @@ Full parts list, wiring, setup steps and code outline: **[docs/hardware.md](docs
 
 *Chan's dashboard running locally on 9 Dec with its seeded demo data: everything on it is SIMULATED, including the box heartbeat, until the real box connects.*
 
+**Kiosk:** the Pi's own 7-inch screen can show the website's lift performance (`/kiosk/`), here with SIMULATED data from a replay box. How: [edge/README.md → Kiosk demo](edge/README.md#kiosk-demo-the-pis-screen-shows-the-website-with-simulated-data).
+
+<p align="center"><img src="assets/screens/kiosk-800x480.png" alt="Kiosk page at 800×480 with SIMULATED data: grades for 13 lifts, Block B Lift 2 in focus with its drift trend, the Pi box online, and the latest rides tagged SIM." width="70%"></p>
+
 **Step by step for both of us:** roles, the plan to Thursday, the server side, the JSON and the Pi set-up are in **[docs/hardware-integration.md](docs/hardware-integration.md)**.
 
 <p align="center"><img src="assets/placement.svg" alt="Where the box goes: car roof near the door motor" width="80%"></p>
