@@ -4,7 +4,7 @@
 
 # U-Lift
 
-**A small Raspberry Pi box on the lift car, plus riders' phones, sends every ride over U Mobile 5G to an AI that spots a failing lift days early. It books the fix and then proves the repair worked.**
+**A small Raspberry Pi box on the lift car, plus riders' phones, sends every ride over U Mobile 5G to an AI that spots a failing lift days early. It books the fix and then proves the repair worked**
 
 > AI NXT 2026 · Challenge 04 · Predictive maintenance with AI + 5G<br>
 > Hackathon prototype. Not an official U Mobile product. [Disclaimer](#disclaimer)
