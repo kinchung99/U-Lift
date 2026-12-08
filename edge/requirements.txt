@@ -1,0 +1,8 @@
+# Only needed on the Raspberry Pi with real sensors (--source i2c).
+# ulift_box.py in replay mode, mock_api.py and fake_box.py use the Python standard library only (Python 3.11+).
+adafruit-blinka
+adafruit-circuitpython-mpu6050
+adafruit-circuitpython-bmp3xx
+adafruit-circuitpython-bmp280
+# gpiozero comes with Raspberry Pi OS: create the venv with --system-site-packages (docs/hardware.md) instead
+# of installing it here, so the Pi 5's GPIO back end keeps working.

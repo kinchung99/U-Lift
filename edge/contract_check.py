@@ -90,7 +90,8 @@ def main():
     ride = {'lift_id': LIFT, 'source': 'box', 'msg_id': f'contract-{int(time.time())}',
             'trip_s': 31.4, 'top_speed_mps': 1.02, 'start_jerk': 0.84, 'stop_jolt': 0.61,
             'shake_rms': 0.031, 'door_open_s': None, 'door_close_s': None,
-            'door_jolt': None, 'door_sound_db': None, 'busy': False}
+            'door_jolt': None, 'door_sound_db': None, 'busy': False,
+            'simulated': True}  # a test ride: tagged SIMULATED, never part of a real box's normal
     s, d = req('POST', f'{U}/api/rides', K, ride)
     check('ride with null sensor fields -> 201', s == 201, f'got {s}')
     s, d2 = req('POST', f'{U}/api/rides', K, ride)  # retry with same msg_id

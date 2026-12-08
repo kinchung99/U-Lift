@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# One-time setup of the U-Lift Box on a Raspberry Pi 5 (Raspberry Pi OS 64-bit, Bookworm or newer).
+# From the repo folder on the Pi:   bash edge/setup_pi.sh
+# Safe to run again: it keeps your settings and asks before anything you might not want.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ME="$(id -un)"
+VENV="$HOME/ulift"
+say() { printf '\n== %s\n' "$*"; }
+ask() { local a; read -r -p "$1 [y/N] " a; [[ "$a" =~ ^[Yy] ]]; }
+
+if [[ $EUID -eq 0 ]]; then
+  echo "Run this as your normal user, not with sudo. It asks for sudo itself when it needs it."; exit 1
+fi
+if ! grep -qi "raspberry pi" /proc/device-tree/model 2>/dev/null; then
+  echo "This does not look like a Raspberry Pi."; ask "Continue anyway?" || exit 1
+fi
+
+say "1/6 System packages: Python venv, I2C tools, gpiozero"
+sudo apt-get update
+sudo apt-get install -y python3-venv python3-pip i2c-tools python3-gpiozero python3-lgpio
+
+say "2/6 Turn I2C on, and put $ME in the i2c and gpio groups"
+sudo raspi-config nonint do_i2c 0
+sudo usermod -aG i2c,gpio "$ME"
+
+say "3/6 Python environment in $VENV (it also sees the system's gpiozero)"
+[[ -d "$VENV" ]] || python3 -m venv --system-site-packages "$VENV"
+"$VENV/bin/pip" install --upgrade pip
+"$VENV/bin/pip" install -r "$REPO/edge/requirements.txt"
+
+say "4/6 Settings in edge/config.toml"
+if [[ -f "$REPO/edge/config.toml" ]]; then
+  echo "Kept your edge/config.toml."
+else
+  cp "$REPO/edge/config.example.toml" "$REPO/edge/config.toml"
+  echo "Made edge/config.toml from the example. Set api_base in it to the server's address."
+fi
+
+say "5/6 Device key in /etc/ulift.env (only root can read it; never in git)"
+if sudo test -f /etc/ulift.env; then
+  echo "Kept /etc/ulift.env."
+else
+  read -r -s -p "Paste the server's ULIFT_DEVICE_KEY (or press Enter to add it later): " KEY; echo
+  printf 'ULIFT_DEVICE_KEY=%s\n' "$KEY" | sudo tee /etc/ulift.env >/dev/null
+  sudo chmod 600 /etc/ulift.env
+fi
+
+say "6/6 Service ulift-box: runs the box in the background and restarts it if it stops"
+sudo tee /etc/systemd/system/ulift-box.service >/dev/null <<UNIT
+[Unit]
+Description=U-Lift Box: rides, P0 alerts, heartbeat and status screen
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$ME
+WorkingDirectory=$REPO
+EnvironmentFile=-/etc/ulift.env
+ExecStart=$VENV/bin/python edge/ulift_box.py --source i2c
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload
+if ask "Start the box at every boot? (Say no until sensor_check.py passes; you can run this script again)"; then
+  sudo systemctl enable ulift-box
+  echo "Enabled. It starts after the reboot. Logs: journalctl -u ulift-box -f"
+fi
+
+if ask "Open the status screen full screen when the Pi starts? (desktop auto-login, no screen blanking)"; then
+  chmod +x "$REPO/edge/screen_kiosk.sh"
+  mkdir -p "$HOME/.config/autostart"
+  printf '[Desktop Entry]\nType=Application\nName=U-Lift Box screen\nExec="%s"\n' "$REPO/edge/screen_kiosk.sh" \
+    > "$HOME/.config/autostart/ulift-screen.desktop"
+  sudo raspi-config nonint do_boot_behaviour B4
+  sudo raspi-config nonint do_blanking 1
+fi
+
+say "Done. Reboot now, so I2C and the new groups take effect:  sudo reboot"
+echo "After the reboot:  $VENV/bin/python $REPO/edge/sensor_check.py"
