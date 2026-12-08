@@ -102,7 +102,11 @@ CREATE TABLE IF NOT EXISTS alerts (
   resolved_at   TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_alerts_lift ON alerts(lift_id, resolved_at);
-
+-- SOS metadata (added after the hackathon MVP): safe on older DBs.
+`);
+try { db.exec(`ALTER TABLE alerts ADD COLUMN sos_type TEXT`); } catch {}
+try { db.exec(`ALTER TABLE alerts ADD COLUMN has_oku INTEGER`); } catch {}
+db.exec(`
 CREATE TABLE IF NOT EXISTS work_orders (
   id          TEXT PRIMARY KEY,               -- 'WO-1043'
   lift_id     TEXT NOT NULL REFERENCES lifts(id),
@@ -200,13 +204,14 @@ function insertP0(a) {
   }
   const info = db.prepare(`INSERT INTO alerts
     (msg_id, lift_id, level, reason, source, finding, between_floors, car_power,
-     phones_in_car, own_alarm, created_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
+     phones_in_car, own_alarm, sos_type, has_oku, created_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(a.msg_id ?? null, a.lift_id, 'P0', a.reason || 'stopped_between_floors',
       a.source || 'box', a.finding || 'Possible entrapment',
       a.between_floors ? JSON.stringify(a.between_floors) : null,
       a.car_power ?? null, a.phones_in_car ?? null,
-      a.own_alarm == null ? null : (a.own_alarm ? 1 : 0), now());
+      a.own_alarm == null ? null : (a.own_alarm ? 1 : 0),
+      a.sos_type ?? null, a.has_oku == null ? null : (a.has_oku ? 1 : 0), now());
   return { id: info.lastInsertRowid, duplicate: false };
 }
 

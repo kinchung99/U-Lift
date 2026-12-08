@@ -133,7 +133,8 @@ app.post('/api/alerts/p0', keyForBoxOnly, (req, res) => {
     alert_id: id, lift_id: alert.lift_id, reason,
     between_floors: alert.between_floors ? JSON.parse(alert.between_floors) : null,
     car_power: alert.car_power, phones_in_car: alert.phones_in_car,
-    own_alarm: !!alert.own_alarm, started_at: alert.created_at
+    own_alarm: !!alert.own_alarm, sos_type: alert.sos_type, has_oku: !!alert.has_oku,
+    started_at: alert.created_at
   });
 });
 
@@ -266,7 +267,7 @@ app.get('/api/passport/:code', (req, res) => {
     JOIN work_orders w ON w.id = rp.work_order_id
     WHERE w.lift_id = ? AND rp.result = 'verified' ORDER BY rp.id DESC LIMIT 1`).get(lift.id);
   res.json({
-    lift_code: lift.lift_code, name: `${lift.block} · ${lift.name}`,
+    lift_code: lift.lift_code, name: `${lift.block} · ${lift.name}`, block: lift.block,
     grade: lift.grade, status: ai.GRADES[lift.grade],
     open_p0: !!dbm.getOpenP0(lift.id),
     fix_booked: wo ? { part: wo.part, slot: wo.slot, status: wo.status } : null,
@@ -407,8 +408,19 @@ app.post('/api/alerts/p0/:id/resolve', (req, res) => {
   res.json({ id: Number(req.params.id), resolved: true });
 });
 
+/* Technician taps "I'm on my way" — residents watching the SOS see it live. */
+app.post('/api/alerts/p0/:id/enroute', (req, res) => {
+  live.broadcast('p0_update', { alert_id: Number(req.params.id), status: 'enroute' });
+  res.json({ id: Number(req.params.id), status: 'enroute' });
+});
+
 /* ---------- static frontends (manager / tech / resident / passport) ---------- */
 app.use(express.static(path.join(__dirname, '..', 'public')));
+
+/* Public Lift Passport: /p/LB-0212 -> standalone page, no login. */
+app.get('/p/:liftCode', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'passport', 'index.html'));
+});
 
 server.listen(PORT, () => {
   console.log(`[ulift] API + WS on http://localhost:${PORT}`);

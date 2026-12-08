@@ -271,9 +271,12 @@
     $('p0-lift').textContent = d.lift_id;
     $('p0-floors').textContent = floorsText(d.between_floors);
     $('p0-power').textContent = d.car_power || 'unknown';
-    $('p0-phones').textContent = d.phones_in_car != null ? d.phones_in_car : 'unknown';
+    $('p0-phones').textContent = d.phones_in_car != null ? `${d.phones_in_car}${d.has_oku ? ' (elderly/OKU present)' : ''}` : 'unknown';
     $('p0-alarm').textContent = d.own_alarm ? 'pressed' : 'not pressed';
-    $('p0-note').textContent = d.reason === 'sos' ? 'Resident SOS via Lift Passport QR' : d.reason === 'test' ? 'TEST button (demo)' : 'Box edge check — no one pressed the alarm';
+    const SOS_LABELS = { trapped: 'Trapped inside', stop_drop: 'Sudden stop / drop', power: 'Power out', medical: 'Medical / wheelchair urgent' };
+    $('p0-note').textContent = d.reason === 'sos'
+      ? `Resident SOS via Lift Passport QR — ${SOS_LABELS[d.sos_type] || 'emergency'}`
+      : d.reason === 'test' ? 'TEST button (demo)' : 'Box edge check — no one pressed the alarm';
     $('p0-chip').innerHTML = '<span class="pill pill-p0">P0 ACTIVE</span>';
     clearInterval(p0Timer);
     p0Timer = setInterval(() => {
@@ -287,7 +290,12 @@
     clearInterval(p0Timer);
   }
   window.talkToCar = () => alert('Pilot feature — two-way voice over 5G. The car hears: "Help is on the way. Please stay calm."');
-  window.onMyWay = () => alert('Status shared with JMB dashboard: technician en route.');
+  window.onMyWay = async () => {
+    if (state.p0 && state.p0.alert_id) {
+      await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/enroute`).catch(() => {});
+      $('p0-note').textContent = 'En route — residents watching the SOS have been notified live.';
+    } else alert('Status shared with JMB dashboard: technician en route.');
+  };
   window.clearP0 = async () => {
     if (state.p0 && state.p0.alert_id) await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/resolve`);
     hideP0();

@@ -99,9 +99,13 @@ function seed() {
   for (const block of BLOCKS) {
     for (const n of LIFT_NO) {
       const id = `SAMPLE-${block}-L${n}`;
+      // The demo lift always gets the memorable QR code LB-0212.
+      let liftCode = `LB-0${code++}`;
+      if (id === 'SAMPLE-B-L2') liftCode = 'LB-0212';
+      else if (liftCode === 'LB-0212') liftCode = `LB-0${code++}`;
       db.prepare(`INSERT INTO lifts (id, block, name, lift_code, floors, serves_oku, sibling_id, stopped)
         VALUES (?,?,?,?,?,?,?,?)`)
-        .run(id, block, `Lift ${n}`, `LB-0${code++}`, 12 + (block === 'D' ? 8 : 0),
+        .run(id, block, `Lift ${n}`, liftCode, 12 + (block === 'D' ? 8 : 0),
           id === 'SAMPLE-B-L2' ? 38 : id === 'SAMPLE-D-L2' ? 22 : 4,
           `SAMPLE-${block}-L${n === 1 ? 2 : 1}`,
           id === 'SAMPLE-F-L1' ? 1 : 0);
