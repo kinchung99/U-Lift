@@ -29,6 +29,14 @@ UL.i18n = (function () {
       chat_placeholder: 'Message your block…',
       sticker_title: 'In-car QR sticker', sticker_scan: 'Scan to open this lift’s passport', print: 'Print',
       disclaimer: 'Hackathon prototype for AI NXT 2026. Not an official U Mobile product.',
+      tab_home: 'Home', tab_qr: 'QR & SOS', tab_chat: 'Block Chat', tab_me: 'Me',
+      sos_bar_title: 'Trapped or lift accident?', sos_bar_sub: 'Send Emergency SOS ›',
+      check_ride: '+ Check ride', report_issue: 'Report an issue', voice_report: 'Voice report',
+      oku_title: 'Elderly / OKU assist', oku_desc: 'Elderly or OKU residents in Block B get priority when they reply HELP.',
+      rider_how: 'How rider mode helps', rider_how_1: 'Your phone feels the ride', rider_how_2: 'Readings stay on your phone until the ride ends', rider_how_3: 'It backs up the roof sensor if the box goes offline',
+      last_repair_tile: 'Last repair', checked_tile: 'Checked', fix_desc: 'Use the other lift in your block during this time.',
+      call999: 'Call 999', close: 'Close', voice_hint: 'Speak after tapping the mic, or type below.', voice_start: 'Start listening',
+      recent_rides: 'Recent rides', my_block: 'My block', guide_title: 'In-car QR sticker & visual guide', guide_1: 'Scan the sticker inside the lift', guide_2: 'See the grade and book a fix', guide_3: 'Send SOS if trapped — no login', print_sticker: 'Print sticker', lift_list: 'Lifts in my block', home_block: 'Home block',
       lang_en: 'EN', lang_ms: 'BM', lang_zh: '中文'
     },
     ms: {
@@ -56,6 +64,14 @@ UL.i18n = (function () {
       chat_placeholder: 'Mesej kepada blok anda…',
       sticker_title: 'Pelekat QR dalam lif', sticker_scan: 'Imbas untuk buka pasport lif ini', print: 'Cetak',
       disclaimer: 'Prototaip hackathon untuk AI NXT 2026. Bukan produk rasmi U Mobile.',
+      tab_home: 'Utama', tab_qr: 'QR & SOS', tab_chat: 'Chat Blok', tab_me: 'Saya',
+      sos_bar_title: 'Terperangkap atau kemalangan lif?', sos_bar_sub: 'Hantar SOS Kecemasan ›',
+      check_ride: '+ Semak perjalanan', report_issue: 'Laporkan masalah', voice_report: 'Laporan suara',
+      oku_title: 'Bantuan warga tua / OKU', oku_desc: 'Warga tua atau OKU di Blok B diberi keutamaan apabila membalas HELP.',
+      rider_how: 'Cara mod penunggang membantu', rider_how_1: 'Telefon anda merasai perjalanan', rider_how_2: 'Bacaan kekal dalam telefon sehingga perjalanan tamat', rider_how_3: 'Ia menyandang sensor bumbung jika kotak luar talian',
+      last_repair_tile: 'Pembaikan terakhir', checked_tile: 'Disemak', fix_desc: 'Gunakan lif lain di blok anda pada masa ini.',
+      call999: 'Hubungi 999', close: 'Tutup', voice_hint: 'Bercakap selepas menekan mikrofon, atau taip di bawah.', voice_start: 'Mula mendengar',
+      recent_rides: 'Perjalanan terkini', my_block: 'Blok saya', guide_title: 'Pelekat QR dalam lif & panduan', guide_1: 'Imbas pelekat dalam lif', guide_2: 'Lihat gred dan tempah pembaikan', guide_3: 'Hantar SOS jika terperangkap — tiada log masuk', print_sticker: 'Cetak pelekat', lift_list: 'Lif di blok saya', home_block: 'Blok rumah',
       lang_en: 'EN', lang_ms: 'BM', lang_zh: '中文'
     },
     zh: {
@@ -83,6 +99,14 @@ UL.i18n = (function () {
       chat_placeholder: '给您的楼组发消息…',
       sticker_title: '电梯内二维码贴纸', sticker_scan: '扫码打开本电梯护照', print: '打印',
       disclaimer: 'AI NXT 2026 黑客马拉松原型，非 U Mobile 官方产品。',
+      tab_home: '首页', tab_qr: '二维码与求救', tab_chat: '楼组聊天', tab_me: '我的',
+      sos_bar_title: '被困或电梯故障？', sos_bar_sub: '发送紧急 SOS ›',
+      check_ride: '+ 记录乘梯', report_issue: '报告问题', voice_report: '语音报告',
+      oku_title: '老人/残障人士协助', oku_desc: 'B 楼组的老人或残障住户回复 HELP 可获得优先协助。',
+      rider_how: '乘客模式如何帮忙', rider_how_1: '您的手机感知乘梯', rider_how_2: '行程结束前数据只保留在手机上', rider_how_3: '楼顶传感器离线时提供备用',
+      last_repair_tile: '上次维修', checked_tile: '已检查', fix_desc: '请在此期间使用楼组的另一部电梯。',
+      call999: '拨打 999', close: '关闭', voice_hint: '点击麦克风后开始说话，或在下方输入。', voice_start: '开始收听',
+      recent_rides: '最近乘梯', my_block: '我的楼组', guide_title: '电梯内二维码贴纸与指南', guide_1: '扫描电梯内的贴纸', guide_2: '查看评级并预约维修', guide_3: '被困时发送 SOS——无需登录', print_sticker: '打印贴纸', lift_list: '我楼组的电梯', home_block: '所在楼组',
       lang_en: 'EN', lang_ms: 'BM', lang_zh: '中文'
     }
   };

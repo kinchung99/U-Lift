@@ -8,91 +8,78 @@
   <link rel="stylesheet" href="/shared/theme.css">
 </head>
 <body>
-  <div class="topbar">
-    <img class="mark" src="/assets/ulift-mark.svg" alt="U-Lift mark">
-    <span class="title">U-Lift</span>
-    <span class="muted small">AI NXT 2026 · Challenge 04</span>
-    <span class="spacer"></span>
-    <a class="btn-secondary" href="/manager/">JMB Dashboard</a>
-    <a class="btn-secondary" href="/tech/">Technician</a>
-    <span class="live-dot" data-live></span>
-  </div>
   <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
 
   <div class="page">
+    <!-- Split Dark ULTRA hero -->
     <section class="hero-ultra mb16">
-      <h1>Every ride <span class="o">checks</span> the lift.<br>Every repair <span class="o">proves</span> itself.</h1>
-      <p>A Raspberry Pi box on the lift car, plus riders' phones, sends every ride over U Mobile 5G
-         to an AI that spots a failing lift days early — books the fix, then proves the repair worked.</p>
+      <div class="hl">
+        <span class="tag orange mb16" style="align-self:flex-start">AI NXT 2026 · Challenge 04 · Predictive maintenance with AI + 5G</span>
+        <h1>Every ride <span class="o">checks</span> the lift.<br>Every repair <span class="o">proves</span> itself.</h1>
+        <p>A Raspberry Pi box on the lift car, plus riders' phones, sends every ride over U Mobile 5G to an AI
+           that spots a failing lift days early — books the fix, then proves the repair worked.</p>
+        <div class="metrics">
+          <div class="metric"><div class="mv" id="m-p0"><span class="mono">&lt; 2s</span></div><div class="mk">P0 entrapment alert to technician</div></div>
+          <div class="metric"><div class="mv" id="m-proof"><span class="mono">100%</span></div><div class="mk">Repairs verified before payment</div></div>
+          <div class="metric"><div class="mv"><span class="mono">3</span></div><div class="mk">Languages on the QR passport + SOS</div></div>
+        </div>
+        <div class="flex" style="flex-wrap:wrap">
+          <button class="btn-primary" id="start-demo" style="background:var(--ul-orange);color:var(--ul-black)">Start 6-Step Demo</button>
+          <a class="btn-secondary" href="/manager/" style="background:transparent;color:#fff">Open JMB Ops</a>
+        </div>
+      </div>
+      <div class="hr">
+        <div class="hw-card">
+          <div class="small" style="color:#a8a8a8;font-weight:700;letter-spacing:.1em;text-transform:uppercase">U-Lift Box · on the car roof</div>
+          <div class="hwv" id="hw-visual"></div>
+          <div id="hw-parts"></div>
+        </div>
+        <div class="float-bar" id="float-bar"></div>
+      </div>
     </section>
 
-    <div class="grid grid-4 mb16" id="kpis">
-      <div class="kpi k-good"><div class="num" id="k-good">–</div><div class="lbl">✓ Lifts Good</div></div>
-      <div class="kpi k-watch"><div class="num" id="k-watch">–</div><div class="lbl">▲ Watch</div></div>
-      <div class="kpi k-act"><div class="num" id="k-act">–</div><div class="lbl">● Act now</div></div>
-      <div class="kpi k-out"><div class="num" id="k-out">–</div><div class="lbl">✕ Out of service</div></div>
-    </div>
-
+    <!-- Category tabs -->
     <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="system">System flow</button>
-      <button class="tab" data-tab="hardware">U-Lift Box</button>
-      <button class="tab" data-tab="install">Install & wiring</button>
-      <button class="tab" data-tab="impact">Before vs after</button>
+      <button class="tab active" data-tab="apps">Apps &amp; Live Demo</button>
+      <button class="tab" data-tab="how">How It Works</button>
+      <button class="tab" data-tab="hardware">U-Lift Hardware Box</button>
     </div>
 
-    <div class="card" id="tab-body">
-      <h3 id="tab-title">System flow</h3>
-      <p class="muted small mb8" id="tab-desc">Sense »» Send »» Think »» Act — the full U-Lift loop over U Mobile ULTRA5G.</p>
-      <img class="img-diagram" id="tab-img" src="/assets/system-architecture.svg" alt="">
+    <!-- Tab 1: launchers + storyboard -->
+    <div id="tab-apps">
+      <div class="grid grid-3 mb16" id="launchers"></div>
+      <div class="between mb8"><h2>6-step pitch storyboard</h2><span class="muted small">Every step labelled REAL or SIMULATED</span></div>
+      <div class="grid grid-3" id="story"></div>
     </div>
 
-    <div class="grid grid-2 mt16">
-      <a class="card" href="/manager/" style="text-decoration:none">
-        <h3>JMB Dashboard ›</h3>
-        <p class="muted">Building skyline, KPIs, decision cards and the WorkBuddy chat for managers.</p>
-      </a>
-      <a class="card" href="/tech/" style="text-decoration:none">
-        <h3>Technician Workbench ›</h3>
-        <p class="muted">Jobs, sensor signals, AI repair plan, repair proof and the P0 emergency screen.</p>
-      </a>
+    <!-- Tab 2: how it works -->
+    <div id="tab-how" style="display:none">
+      <div class="subtabs">
+        <button class="subtab active" data-v="arch">System flow · Sense »» Send »» Think »» Act</button>
+        <button class="subtab" data-v="compare">Today vs with U-Lift</button>
+      </div>
+      <div class="card"><img class="img-diagram" id="how-img" src="/assets/system-architecture.svg" alt="System architecture" style="border:none"></div>
+    </div>
+
+    <!-- Tab 3: hardware -->
+    <div id="tab-hardware" style="display:none">
+      <div class="subtabs">
+        <button class="subtab active" data-v="box">Inside the box</button>
+        <button class="subtab" data-v="placement">Where it goes</button>
+        <button class="subsubtab subtab" data-v="wiring">Wiring</button>
+      </div>
+      <div class="card"><img class="img-diagram" id="hw-img" src="/assets/ulift-box.svg" alt="U-Lift Box" style="border:none"></div>
     </div>
 
     <div class="divider"></div>
-    <p class="muted small">Hackathon prototype for AI NXT 2026. Not an official U Mobile product.</p>
+    <p class="muted small">Hackathon prototype for AI NXT 2026. Not an official U Mobile product. Chart data and screens marked "simulated" or "sample" are made up for the demo.</p>
   </div>
 
   <script src="/shared/api.js"></script>
   <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
   <script src="/shared/demo-bar.js"></script>
-  <script>
-    UL.liveUI(document);
-    const TABS = {
-      system:   { img: '/assets/system-architecture.svg', t: 'System flow', d: 'Sense »» Send »» Think »» Act — the full U-Lift loop over U Mobile ULTRA5G.' },
-      hardware: { img: '/assets/ulift-box.svg', t: 'Inside the U-Lift Box', d: 'Raspberry Pi 5 · MPU-6050 motion · BMP390 barometer · USB mic · 5G link · battery for power cuts.' },
-      install:  { img: '/assets/placement.svg', t: 'Where the box goes', d: 'On the car roof near the door motor — magnets + steel tether, fitted by the registered lift contractor. No connection to the lift controller.' },
-      impact:   { img: '/assets/today-vs-ulift.svg', t: 'Today vs with U-Lift', d: 'From 16 days down after a surprise failure, to fixed overnight with the repair proven by ~40 rides.' }
-    };
-    document.getElementById('tabs').addEventListener('click', (e) => {
-      const b = e.target.closest('.tab'); if (!b) return;
-      document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === b));
-      const cfg = TABS[b.dataset.tab];
-      document.getElementById('tab-title').textContent = cfg.t;
-      document.getElementById('tab-desc').textContent = cfg.d;
-      document.getElementById('tab-img').src = cfg.img;
-    });
-
-    async function kpis() {
-      try {
-        const { data } = await UL.api.get('/api/overview');
-        document.getElementById('k-good').textContent = data.counts.good || 0;
-        document.getElementById('k-watch').textContent = data.counts.watch || 0;
-        document.getElementById('k-act').textContent = data.counts.act_now || 0;
-        document.getElementById('k-out').textContent = data.counts.out_of_service || 0;
-      } catch {}
-    }
-    kpis();
-    UL.live.on('grade', kpis);
-    UL.live.on('tick', kpis);
-  </script>
+  <script src="/shared/nav.js"></script>
+  <script src="/overview.js"></script>
 </body>
 </html>

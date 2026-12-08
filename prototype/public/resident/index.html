@@ -6,123 +6,35 @@
   <title>U-Lift · Resident</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="/shared/theme.css">
-  <style>
-    .passport { max-width: 520px; margin: 0 auto; padding: 16px 16px 48px; }
-    .sos-card { background: var(--ul-white); border: 2px solid var(--ul-act-text); border-radius: var(--ul-radius-card); padding: 18px; }
-    .sos-reason { border: 1.5px solid var(--ul-line); background: #fff; border-radius: 12px; padding: 10px 8px;
-      font-size: 13px; font-weight: 600; color: var(--ul-ink); cursor: pointer; text-align: center; }
-    .sos-reason.on { border-color: var(--ul-act); background: #FDECEC; }
-    .sos-send { width: 100%; background: var(--ul-act); color: #fff; font-weight: 800; font-size: 19px;
-      border: none; border-radius: var(--ul-radius-pill); padding: 14px; cursor: pointer; margin-top: 12px; }
-    .sos-send:disabled { opacity: .5; }
-    .counter { display: flex; align-items: center; gap: 12px; }
-    .counter button { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--ul-line);
-      background: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
-    .sos-status { display: none; margin-top: 12px; border-radius: 12px; padding: 12px; font-weight: 700; }
-    .sos-status.show { display: block; }
-    .sos-status.sent { background: var(--ul-orange-tint); color: var(--ul-ink); border: 1px solid var(--ul-orange-soft); }
-    .sos-status.enroute { background: var(--ul-act-text); color: #fff; }
-    .sos-status.clear { background: var(--ul-good-text); color: #fff; }
-    .switch { width: 46px; height: 26px; border-radius: 13px; background: var(--ul-line); border: none; position: relative; cursor: pointer; }
-    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
-    .switch.on { background: var(--ul-orange); }
-    .switch.on::after { left: 23px; }
-    .grade-big { width: 84px; height: 84px; border-radius: 20px; font-size: 44px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center; color: #fff; background: var(--ul-good-text); }
-    .grade-big.g-B { background: var(--ul-good); } .grade-big.g-C { background: var(--ul-watch); color: var(--ul-ink); }
-    .grade-big.g-D { background: var(--ul-act-text); } .grade-big.g-E { background: var(--ul-out); }
-    .sticker { display: none; }
-    @media (min-width: 860px) { .sticker { display: block; } }
-  </style>
 </head>
 <body>
-  <div class="topbar">
-    <img class="mark" src="/assets/ulift-mark.svg" alt="U-Lift mark">
-    <span class="title">U-Lift · Resident</span>
-    <span class="spacer"></span>
-    <span class="live-dot" data-live></span>
-  </div>
-  <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
-
-  <div class="passport">
-    <div class="tabs" id="lang-chips" style="justify-content:center"></div>
-
-    <!-- Rider mode -->
-    <div class="card mb16">
-      <div class="between">
-        <div>
-          <h3 id="rider-title"></h3>
-          <p class="small muted" id="rider-desc"></p>
-        </div>
-        <button class="switch" id="rider-switch" onclick="R.toggleRider()"></button>
-      </div>
-      <div id="rider-body" class="mt16" style="display:none">
-        <button class="btn-secondary" id="rider-checkin" style="width:100%;justify-content:center"></button>
-        <div class="small mt8" id="rider-status"></div>
-      </div>
+  <div class="mobile-wrap">
+    <div class="phone" id="phone">
+      <div class="pstatus"><span class="mono">9:41</span><span class="flex" style="gap:6px"><span class="pill-5g" style="padding:2px 8px" id="p5g"></span><span id="pbatt" style="color:var(--ul-orange)"></span></span></div>
+      <div class="phead"><img class="mark" src="/assets/ulift-mark.svg" alt="U-Lift"><span class="ttl" data-t="app_title">U-Lift · Resident</span>
+        <span style="margin-left:auto" class="tabs" id="lang-chips"></span></div>
+      <div class="pscroll pbody active" id="tab-home"></div>
+      <div class="pbody" id="tab-qr"></div>
+      <div class="pbody" id="tab-chat"></div>
+      <div class="pbody" id="tab-me"></div>
+      <div class="tabbar" id="tabbar"></div>
     </div>
-
-    <!-- Lift health card -->
-    <div class="card mb16" id="health-card"></div>
-
-    <!-- Emergency SOS -->
-    <div class="sos-card mb16">
-      <h3 id="sos-title" style="color:var(--ul-act-text)"></h3>
-      <p class="small muted mb8" id="sos-desc"></p>
-      <div class="grid grid-2" id="sos-reasons" style="gap:8px"></div>
-      <div class="between mt16">
-        <div>
-          <div class="small" style="font-weight:700" id="sos-people-lbl"></div>
-          <div class="counter mt8">
-            <button onclick="R.people(-1)">−</button>
-            <span id="sos-people" style="font-size:20px;font-weight:800;color:var(--ul-ink)">1</span>
-            <button onclick="R.people(1)">+</button>
-          </div>
-        </div>
-        <div>
-          <div class="small" style="font-weight:700" id="sos-oku-lbl"></div>
-          <button class="switch mt8" id="sos-oku" onclick="R.oku()"></button>
-        </div>
-      </div>
-      <button class="sos-send" id="sos-send" onclick="R.sendSOS()"></button>
-      <div class="sos-status" id="sos-status"></div>
-      <p class="small muted mt8" id="sos-alarm-note"></p>
-    </div>
-
-    <!-- Problem reporter -->
-    <div class="card mb16">
-      <h3 id="report-title"></h3>
-      <p class="small muted mb8" id="report-hint"></p>
-      <div class="flex">
-        <input id="report-text" style="flex:1;border:1px solid var(--ul-line);border-radius:32px;padding:10px 16px;font-family:inherit">
-        <button class="btn-secondary" id="report-voice"></button>
-      </div>
-      <button class="btn-primary mt16" id="report-send" style="font-size:16px;width:100%;justify-content:center"></button>
-      <div class="small mt8" id="report-status"></div>
-    </div>
-
-    <!-- Block residents chat -->
-    <div class="card mb16">
-      <h3 id="chat-title"></h3>
-      <div id="chat-body" class="mb8" style="max-height:220px;overflow-y:auto"></div>
-      <div class="flex">
-        <input id="chat-input" style="flex:1;border:1px solid var(--ul-line);border-radius:32px;padding:9px 16px;font-family:inherit"
-               onkeydown="if(event.key==='Enter')R.sendChat()">
-        <button class="btn-ghost" id="chat-help" onclick="R.sendHelp()"></button>
-      </div>
-      <div class="small mt8" id="chat-status"></div>
-    </div>
-
-    <!-- QR sticker (desktop) -->
-    <div class="sticker card" id="sticker"></div>
-
-    <p class="muted small" style="text-align:center" id="disclaimer"></p>
+    <aside class="companion">
+      <div class="card mb16"><h3 data-t="guide_title"></h3>
+        <div class="row"><span class="tag orange">1</span><span class="small" data-t="guide_1"></span></div>
+        <div class="row"><span class="tag orange">2</span><span class="small" data-t="guide_2"></span></div>
+        <div class="row"><span class="tag orange">3</span><span class="small" data-t="guide_3"></span></div></div>
+      <div class="card" id="sticker"></div>
+    </aside>
   </div>
 
   <script src="/shared/api.js"></script>
   <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
   <script src="/shared/i18n.js"></script>
+  <script src="/shared/mobile.js"></script>
   <script src="/shared/demo-bar.js"></script>
+  <script src="/shared/nav.js"></script>
   <script src="/resident/resident.js"></script>
 </body>
 </html>

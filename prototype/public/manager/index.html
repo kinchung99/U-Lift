@@ -3,81 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>U-Lift · JMB Dashboard</title>
+  <title>U-Lift · JMB Ops</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="/shared/theme.css">
 </head>
 <body>
-  <div class="topbar">
-    <img class="mark" src="/assets/ulift-mark.svg" alt="U-Lift mark">
-    <span class="title">U-Lift · JMB Dashboard</span>
-    <span class="tag ink">PPR Sample Heights</span>
-    <span class="spacer"></span>
-    <button class="btn-ghost" id="compact-toggle">Compact view</button>
-    <button class="btn-secondary" id="chat-toggle">WorkBuddy</button>
-    <span class="live-dot" data-live></span>
-  </div>
   <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
-
-  <div class="page">
-    <!-- Global P0 strip: only while a P0 is open -->
-    <div class="p0-banner" id="p0-banner">
-      <span class="pill pill-p0">P0</span>
-      <span class="t" id="p0-text">Possible entrapment</span>
-      <span class="timer mono" id="p0-timer">00:00</span>
-    </div>
-
-    <!-- KPI tiles -->
-    <div class="grid grid-4 mb16" id="kpis">
-      <div class="kpi k-good"><div class="num" id="k-good">–</div><div class="lbl">✓ Good</div></div>
-      <div class="kpi k-watch"><div class="num" id="k-watch">–</div><div class="lbl">▲ Watch</div></div>
-      <div class="kpi k-act"><div class="num" id="k-act">–</div><div class="lbl">● Act now</div></div>
-      <div class="kpi k-out"><div class="num" id="k-out">–</div><div class="lbl">✕ Out of service</div></div>
-    </div>
-
-    <!-- Lift skyline -->
-    <div class="card mb16">
-      <div class="between mb8">
-        <h3>Building skyline — tap any lift car</h3>
-        <span class="muted small">6 blocks · 12 lifts</span>
-      </div>
-      <div class="grid grid-3" id="skyline"></div>
-    </div>
-
-    <div class="grid grid-2 mb16">
-      <!-- Downtime chart -->
-      <div class="card">
-        <h3>Downtime per lift (hours / month)</h3>
-        <div id="downtime"></div>
-      </div>
-      <!-- Decision cards -->
-      <div class="card">
-        <h3>Needs a decision</h3>
-        <div id="decisions"></div>
-      </div>
-    </div>
-
-    <!-- Lift detail (hardware-centred) -->
-    <div id="detail"></div>
+  <div class="shell">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content" id="content"></main>
   </div>
 
   <!-- WorkBuddy chat drawer -->
   <div class="chat-drawer" id="chat">
-    <div class="chat-head">WorkBuddy · U-Lift Ops <button class="btn-ghost" id="chat-close" style="color:#000;border-color:#000">✕</button></div>
-    <div class="chat-body" id="chat-body">
-      <div class="chat-msg"><div class="who">WorkBuddy (demo stub)</div>
-        <div class="text">Ask me: "Which lift needs attention this week, and why?"</div></div>
-    </div>
-    <div class="chat-input">
-      <input id="chat-text" placeholder="Ask WorkBuddy…" onkeydown="if(event.key==='Enter')sendChat()">
-      <button class="btn-secondary" onclick="sendChat()">Send</button>
-    </div>
+    <div class="chat-head"><span class="flex" id="chat-title"></span><button id="chat-close">✕</button></div>
+    <div class="chips" id="chat-chips"></div>
+    <div class="chat-body" id="chat-body"></div>
+    <div class="chat-input"><input id="chat-text" placeholder="Ask WorkBuddy…"><button class="btn-dark" id="chat-send">Send</button></div>
   </div>
 
   <script src="/shared/api.js"></script>
   <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
   <script src="/shared/charts.js"></script>
   <script src="/shared/demo-bar.js"></script>
+  <script src="/shared/nav.js"></script>
   <script src="/manager/manager.js"></script>
 </body>
 </html>

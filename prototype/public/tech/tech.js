@@ -1,318 +1,224 @@
-/* U-Lift Technician Workbench — jobs, sensor signals, AI plan, repair proof, P0 overlay. */
-(function () {
-  UL.liveUI(document);
+/* U-Lift Technician field app — dark sidebar (bottom tabs on phones), job/lift switcher, 5 views. */
+UL.tech = (function () {
+  UL.navUI();
+  const i = (n, c = 'ic') => UL.icon(n, c);
   const $ = (id) => document.getElementById(id);
   const fmt = (v, u = '') => (v == null ? '—' : `${Number(v).toFixed(2)}${u}`);
-  const state = { tab: 'jobs', wos: [], selectedWo: null, full: null, sibling: null, checked: {}, p0: null };
+  const C = UL.charts;
+  const state = { wos: [], lifts: [], full: null, sibling: null, lift: 'SAMPLE-B-L2', view: 'jobs', checked: {}, p0: null };
 
-  const woPill = (s) => ({ draft: 'pill-neutral', approved: 'pill-watch', fixed: 'pill-watch', verified: 'pill-good', held: 'pill-act' })[s] || 'pill-neutral';
+  const woPill = (s) => ({ draft: 'pill-neutral', approved: 'pill-orange', fixed: 'pill-watch', verified: 'pill-good', held: 'pill-act' })[s] || 'pill-neutral';
   const riskPill = (s) => ({ high: 'pill-act', medium: 'pill-watch', low: 'pill-good', no_data: 'pill-neutral' })[s];
-  const realSim = (sim) => sim ? '<span class="pill pill-sim">SIMULATED</span>' : '<span class="pill pill-real">REAL</span>';
-  const floorsText = (b) => Array.isArray(b) ? `between floors ${b.join(' and ')}` : 'between floors';
+  const SPARE = { door_rollers_track: 'Door hanger rollers (2×) + track cleaner', brake: 'Brake pads / brake switch kit', door_locks: 'Door contact set + safety edge', guide_shoes: 'Guide shoe liners', levelling_drive: 'Drive belt inspection kit' };
+  const VIEWS = [['jobs', 'Jobs & Hardware', 'wrench'], ['signals', 'Sensor Signals', 'activity'], ['plan', 'AI Repair Plan', 'chart'], ['proof', 'Repair Proof', 'check'], ['rescue', 'P0 Rescue', 'sos']];
 
-  /* ---------- tabs ---------- */
-  $('tabs').addEventListener('click', (e) => {
-    const b = e.target.closest('.tab'); if (!b) return;
-    state.tab = b.dataset.tab;
-    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === b));
-    render();
-  });
-
-  /* ---------- data ---------- */
-  async function loadWos() {
+  /* ---------- shell ---------- */
+  function sidebar() {
+    const open = state.wos.filter((w) => ['draft', 'approved', 'fixed'].includes(w.status)).length;
+    $('sidebar').innerHTML = `<div class="slabel">Technician</div>` + VIEWS.map(([k, l, ic]) =>
+      `<button class="sitem ${state.view === k ? 'active' : ''}" data-v="${k}">${i(ic)}<span>${l}</span>${k === 'jobs' && open ? `<span class="scount">${open}</span>` : ''}${k === 'rescue' && state.p0 ? '<span class="scount">!</span>' : ''}</button>`).join('');
+    $('sidebar').querySelectorAll('[data-v]').forEach((b) => b.onclick = () => { state.view = b.dataset.v; render(); });
+  }
+  function render() {
+    sidebar();
+    const heads = { jobs: 'Field job cards with live hardware', signals: 'What the box feels on every ride', plan: 'What to fix first, with what, and when', proof: 'Proof before payment', rescue: 'Emergency rescue protocol' };
+    $('content').innerHTML = `
+      <div class="content-head"><div><h1>${VIEWS.find((v) => v[0] === state.view)[1]}</h1><div class="sub">${heads[state.view]}</div></div>
+        <div class="flex" style="flex-wrap:wrap" id="switcher"></div></div><div id="view"></div>`;
+    const lifts = state.wos.length ? [...new Set(state.wos.map((w) => w.lift_id))].map((id) => state.lifts.find((l) => l.id === id)).filter(Boolean) : state.lifts.filter((l) => ['C', 'D'].includes(l.grade));
+    const list = lifts.length ? lifts : state.lifts.slice(0, 4);
+    $('switcher').innerHTML = list.map((l) => `<button class="tab ${l.id === state.lift ? 'active' : ''}" data-l="${l.id}"><span class="grade-letter g-${l.grade}" style="width:22px;height:22px;font-size:11px;border-radius:6px">${l.grade}</span>${l.block}${l.name.replace('Lift ', '')}</button>`).join('');
+    $('switcher').querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { state.lift = b.dataset.l; load().then(render); });
+    ({ jobs: vJobs, signals: vSignals, plan: vPlan, proof: vProof, rescue: vRescue })[state.view]();
+  }
+  async function load() {
     try {
-      const { data } = await UL.api.get('/api/workorders');
-      state.wos = data.filter((w) => ['draft', 'approved', 'fixed', 'held'].includes(w.status));
-      if (!state.selectedWo && state.wos.length) state.selectedWo = state.wos[0].id;
+      state.wos = (await UL.api.get('/api/workorders')).data;
+      state.lifts = (await UL.api.get('/api/lifts')).data;
+      if (state.wos.length && !state.wos.some((w) => w.lift_id === state.lift)) state.lift = state.wos[0].lift_id;
+      state.full = (await UL.api.get(`/api/lifts/${state.lift}/full`)).data;
+      const sib = state.full.lift.sibling_id;
+      state.sibling = sib ? (await UL.api.get(`/api/lifts/${sib}/full`)).data : null;
     } catch {}
   }
-
-  async function loadFull(liftId) {
-    try {
-      const { data } = await UL.api.get(`/api/lifts/${liftId}/full`);
-      state.full = data;
-      const sib = data.lift.sibling_id;
-      if (sib) {
-        try { state.sibling = (await UL.api.get(`/api/lifts/${sib}/full`)).data; } catch { state.sibling = null; }
-      }
-    } catch {}
-  }
-
-  const activeLiftId = () => {
-    const wo = state.wos.find((w) => w.id === state.selectedWo) || state.wos[0];
-    return wo ? wo.lift_id : 'SAMPLE-B-L2';
-  };
-
-  /* ---------- render dispatch ---------- */
-  async function render() {
-    await loadWos();
-    await loadFull(activeLiftId());
-    ({ jobs: renderJobs, signals: renderSignals, plan: renderPlan, proof: renderProof })[state.tab]();
-  }
-
-  function baselineMap(busy) {
+  function baseMap(busy) {
     const m = {};
-    (state.full.baselines || []).forEach((b) => { if (b.busy === busy) m[b.metric] = b.normal; });
-    (state.full.baselines || []).forEach((b) => { if (!(b.metric in m)) m[b.metric] = b.normal; });
+    (state.full?.baselines || []).forEach((b) => { if (b.busy === busy) m[b.metric] = b.normal; });
+    (state.full?.baselines || []).forEach((b) => { if (!(b.metric in m)) m[b.metric] = b.normal; });
     return m;
   }
-  const ratio = (v, base) => (v == null || !base ? null : v / base);
+  const ratio = (v, b) => (v == null || !b ? null : v / b);
+  const wo = () => state.wos.find((w) => w.lift_id === state.lift && ['draft', 'approved', 'fixed', 'held'].includes(w.status)) || state.wos.find((w) => w.lift_id === state.lift);
 
-  function boxCard() {
-    const f = state.full; if (!f) return '';
-    const ago = f.box && f.box.last_heartbeat ? Math.round((Date.now() - Date.parse(f.box.last_heartbeat)) / 1000) : null;
-    return `<div class="card">
-      <h3>Pi Box Heartbeat</h3>
-      ${f.box ? `<div class="flex"><span class="pill ${f.box.sensor_online ? 'pill-good' : 'pill-act'}">${f.box.sensor_online ? '● Online' : '✕ Sensor offline'}</span>
-        <span class="muted small">last heard ${ago != null ? ago + ' s ago' : '—'}</span></div>
-        <div class="muted small mt8">Queue ${f.box.queue_count ?? '—'} · fw ${f.box.fw ?? '—'} · ${f.box.temp_c != null ? f.box.temp_c + ' °C' : 'temp —'}</div>`
-      : '<p class="muted">No box fitted.</p>'}</div>`;
+  function heartbeatCard() {
+    const b = state.full.box, ago = b && b.last_heartbeat ? Math.round((Date.now() - Date.parse(b.last_heartbeat)) / 1000) : null;
+    return `<div class="card"><h3>${i('chip')} Pi Box Heartbeat</h3>
+      ${b ? `<div class="flex mb8"><span class="pill ${b.sensor_online ? 'pill-good' : 'pill-act'}">${b.sensor_online ? '● Online' : '✕ Sensor offline'}</span><span class="small muted">last heard ${ago != null ? ago + ' s ago' : '—'}</span></div>
+        <div class="grid grid-2" style="gap:8px"><div class="tile"><div class="k">Queue</div><div class="v">${b.queue_count ?? '—'}</div></div>
+        <div class="tile"><div class="k">Firmware</div><div class="v">${b.fw ?? '—'}</div></div>
+        <div class="tile"><div class="k">Temp</div><div class="v">${b.temp_c != null ? b.temp_c + ' °C' : '—'}</div></div>
+        <div class="tile"><div class="k">State</div><div class="v">${b.state ?? '—'}</div></div></div>` : '<p class="muted small">No box fitted.</p>'}</div>`;
   }
-
   function diagramCard() {
     const f = state.full;
-    return `<div class="card">
-      <h3>Mechanical inspection priority</h3>
-      <div class="flex" style="align-items:flex-start;gap:14px">
-        ${UL.charts.liftDiagram(f.risk_leaderboard)}
-        <div style="flex:1">${f.risk_leaderboard.map((r, i) => `
-          <div class="small mb8"><b>${i + 1}. ${r.label}</b><br>
-            <span class="pill ${riskPill(r.status)}" style="font-size:11px">${r.status === 'no_data' ? '— no data' : `${r.score.toFixed(2)}× ${r.status}`}</span>
-            ${r.detail.filter((d) => d.ratio == null).length ? '<span class="muted" style="font-size:11px"> (some sensors —)</span>' : ''}</div>`).join('')}</div>
-      </div></div>`;
+    return `<div class="card"><h3>${i('layers')} Mechanical cutaway & inspection priority</h3>
+      <div class="flex" style="align-items:flex-start;gap:14px">${C.liftDiagram(f.risk_leaderboard)}
+        <div style="flex:1">${f.risk_leaderboard.map((r, k) => `<div class="row" style="padding:8px 10px"><span class="tag ${r.status === 'high' ? 'orange' : ''}" style="min-width:26px;justify-content:center">#${k + 1}</span>
+          <div><b style="color:var(--ul-ink);font-size:13px">${r.label}</b></div><span class="pill ${riskPill(r.status)}" style="margin-left:auto">${r.status === 'no_data' ? '—' : r.score.toFixed(2) + '×'}</span></div>`).join('')}</div></div></div>`;
   }
-
   function fingerprintCard() {
-    const f = state.full; const ride = f.latest_ride;
-    if (!ride) return '<div class="card"><h3>Latest ride fingerprint</h3><p class="muted">No rides yet.</p></div>';
-    const base = baselineMap(ride.busy ? 1 : 0);
-    const fp = [
-      { label: 'Start jerk', ratio: ratio(ride.start_jerk, base.start_jerk) },
-      { label: 'Stop jolt', ratio: ratio(ride.stop_jolt, base.stop_jolt) },
-      { label: 'Shake (RMS)', ratio: ratio(ride.shake_rms, base.shake_rms) },
-      { label: 'Door jolt', ratio: ratio(ride.door_jolt, base.door_jolt) },
-      { label: 'Top speed', ratio: ratio(ride.top_speed_mps, base.top_speed_mps) }
-    ];
-    return `<div class="card">
-      <div class="between mb8"><h3>Latest ride fingerprint</h3>${realSim(ride.simulated)}</div>
-      ${UL.charts.fingerprintBars(fp)}
-      <div class="muted small">${ride.source === 'box' ? 'Roof Pi sensor box' : 'Resident phone / QR'} · ${new Date(ride.time).toLocaleTimeString()} · grey line = 1.0× normal</div></div>`;
+    const f = state.full, ride = f.latest_ride; if (!ride) return '<div class="card"><h3>Latest ride fingerprint</h3><p class="muted small">No rides yet.</p></div>';
+    const base = baseMap(ride.busy ? 1 : 0);
+    const fp = [['Start jerk', 'start_jerk'], ['Stop jolt', 'stop_jolt'], ['Shake (RMS)', 'shake_rms'], ['Door jolt', 'door_jolt'], ['Top speed', 'top_speed_mps']].map(([label, k]) => ({ label, ratio: ratio(ride[k], base[k]) }));
+    return `<div class="card"><div class="between mb8"><h3>${i('activity')} Latest ride fingerprint</h3>${ride.simulated ? '<span class="pill pill-sim">SIMULATED</span>' : '<span class="pill pill-real">REAL</span>'}</div>
+      ${C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Roof Pi box · 5G' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div></div>`;
   }
-
-  /* ---------- tab 1: jobs ---------- */
-  function renderJobs() {
-    $('tab-body').innerHTML = `
-      ${state.wos.length ? state.wos.map((w) => `
-        <div class="check-item ${state.selectedWo === w.id ? 'selected' : ''}" style="cursor:pointer" onclick="pickWo('${w.id}')">
-          <span class="pill ${woPill(w.status)}">${w.status}</span>
-          <div><div style="font-weight:700;color:var(--ul-ink)">${w.id} · ${w.lift.block} ${w.lift.name}</div>
-            <div class="small">${w.part || 'TBD'} · ${w.slot || ''}</div></div>
-          <div class="risk">
-            ${w.status === 'draft' ? `<button class="btn-secondary" onclick="event.stopPropagation();approveWo('${w.id}')">Approve work order</button>` : ''}
-            ${w.status === 'approved' || w.status === 'fixed' ? `<button class="btn-ghost" onclick="event.stopPropagation();markFixed('${w.id}')">Mark fixed</button>` : ''}
-          </div>
-        </div>`).join('') : '<div class="card"><p class="muted">No open jobs. Run demo step 4 (wear) to draft one.</p></div>'}
-      <div class="grid grid-2 mt16">
-        ${diagramCard()}
-        ${boxCard()}
-      </div>`;
-  }
-  window.pickWo = (id) => { state.selectedWo = id; render(); };
-  window.approveWo = async (id) => { await UL.api.post(`/api/workorders/${id}/approve`, { approved_by: 'Technician (demo)' }); render(); };
-  window.markFixed = async (id) => { await UL.api.post(`/api/workorders/${id}/fixed`); render(); };
-
-  /* ---------- tab 2: sensor signals ---------- */
-  function renderSignals() {
-    const f = state.full; const ride = f.latest_ride || {};
-    const sibDrift = state.sibling ? state.sibling.lift.drift_ratio : null;
-    $('tab-body').innerHTML = `
-      <div class="grid grid-2 mb16">
-        ${fingerprintCard()}
-        <div class="card">
-          <h3>Signal breakdown</h3>
-          <table class="ul">
-            <tr><th>Group</th><th>Metric</th><th>Latest</th><th>Normal</th></tr>
-            ${rows('Motion', [['Start jerk', 'start_jerk'], ['Stop jolt', 'stop_jolt'], ['Shake (RMS)', 'shake_rms']], ride)}
-            ${rows('Barometer', [['Trip time', 'trip_s', 's'], ['Top speed', 'top_speed_mps', 'm/s']], ride)}
-            ${rows('Door', [['Open time', 'door_open_s', 's'], ['Close time', 'door_close_s', 's'], ['Door jolt', 'door_jolt'], ['Sound', 'door_sound_db', 'dB']], ride)}
-          </table>
-          <div class="muted small mt8">— = not measured on the MVP box (door timing, sound).</div>
-          <div class="divider"></div>
-          <h3>Sibling cross-check</h3>
-          ${sibDrift != null ? `<p class="small">Sibling ${state.sibling.lift.block} ${state.sibling.lift.name}: <b>${sibDrift.toFixed(2)}×</b>
-            ${sibDrift < 1.3 && f.lift.drift_ratio >= 1.3 ? ' — drift is lift-specific ✓ (rules out weather/power)' : ' — both within normal'}</p>`
-          : '<p class="muted small">No sibling lift.</p>'}
-        </div>
-      </div>
-      <div class="card">
-        <div class="between mb8"><h3>Live rides — Pi box vs rider QR</h3>
-          <span class="muted small">${f.rider_rides_24h} rider rides in 24 h</span></div>
-        <div id="tech-rides"></div>
-      </div>`;
-    loadRidesPanel();
-
-    function rows(group, defs, ride) {
-      const base = baselineMap(ride.busy ? 1 : 0);
-      return defs.map(([label, key, u]) => `
-        <tr><td><span class="tag">${group}</span></td><td>${label}</td>
-          <td>${fmt(ride[key], u || '')}</td><td class="muted">${base[key] != null ? fmt(base[key], u || '') : '—'}</td></tr>`).join('');
-    }
-  }
-
-  async function loadRidesPanel() {
+  async function rideStream(elId) {
     try {
-      const { data } = await UL.api.get(`/api/lifts/${activeLiftId()}/rides?days=2`);
-      const rows = data.slice(-12).reverse();
-      $('tech-rides').innerHTML = `<table class="ul">
-        <tr><th>Time</th><th>Source</th><th></th><th>Trip</th><th>Shake</th><th>Start</th><th>Stop</th><th>Door jolt</th><th>Sound</th></tr>
-        ${rows.map((r) => `<tr>
-          <td class="mono">${new Date(r.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-          <td><span class="tag ${r.source === 'box' ? 'ink' : ''}">${r.source === 'box' ? 'Pi box' : 'Rider QR'}</span></td>
-          <td>${r.simulated ? '<span class="tag">SIM</span>' : '<span class="tag orange">REAL</span>'}</td>
-          <td>${fmt(r.trip_s, 's')}</td><td>${fmt(r.shake_rms)}</td><td>${fmt(r.start_jerk)}</td><td>${fmt(r.stop_jolt)}</td>
-          <td>${fmt(r.door_jolt)}</td><td>${fmt(r.door_sound_db, 'dB')}</td></tr>`).join('')}</table>`;
+      const rows = (await UL.api.get(`/api/lifts/${state.lift}/rides?days=2`)).data.slice(-10).reverse();
+      $(elId).innerHTML = rows.map((r) => `<div class="ride"><div class="rh"><span class="src ${r.source}">${i(r.source === 'box' ? 'chip' : 'qr', 'ic ic-sm')}${r.source === 'box' ? 'Pi Box · 5G' : 'Rider QR'}</span>
+        ${r.simulated ? '<span class="pill pill-sim">SIM</span>' : '<span class="pill pill-real">REAL</span>'}<span class="muted small" style="margin-left:auto">${new Date(r.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
+        <div class="metrics">${[['Trip', fmt(r.trip_s, 's')], ['Shake', fmt(r.shake_rms)], ['Start', fmt(r.start_jerk)], ['Stop', fmt(r.stop_jolt)]].map(([k, v]) => `<div class="m"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div></div>`).join('');
     } catch {}
   }
 
-  /* ---------- tab 3: AI plan ---------- */
-  function renderPlan() {
-    const f = state.full;
-    const wo = state.wos.find((w) => w.id === state.selectedWo);
-    const topPart = f.risk_leaderboard[0];
-    const spareMap = {
-      door_rollers_track: 'Door hanger rollers (2×) + track cleaner',
-      brake: 'Brake pads / brake switch kit',
-      door_locks: 'Door contact set + safety edge',
-      guide_shoes: 'Guide shoe liners',
-      levelling_drive: 'Drive belt inspection kit'
-    };
-    $('tab-body').innerHTML = `
-      <div class="grid grid-2 mb16">
-        <div class="card">
-          <h3>Wear forecast</h3>
-          ${UL.charts.trend(f.trend, { forecastDays: f.forecast_days_left, simulated: true })}
-          <div class="muted small">Fix-now line reached in ${f.forecast_days_left != null ? `~${Math.round(f.forecast_days_left)} days` : '—'}.</div>
-        </div>
-        <div class="card">
-          <h3>Check & repair checklist <span class="muted small">(ranked by risk)</span></h3>
-          ${f.risk_leaderboard.map((r, i) => r.status === 'no_data' ? '' : `
-            <label class="check-item">
-              <input type="checkbox" ${state.checked[r.part] ? 'checked' : ''} onchange="toggleCheck('${r.part}')">
-              <div><b>${i + 1}. ${r.label}</b><div class="muted small">signals: ${r.detail.map((d) => `${d.metric} ${d.ratio != null ? d.ratio.toFixed(2) + '×' : '—'}`).join(', ')}</div></div>
-              <span class="pill ${riskPill(r.status)} risk">${r.score != null ? r.score.toFixed(2) + '×' : '—'}</span>
-            </label>`).join('')}
-        </div>
+  /* ---------- view 1: Jobs & Hardware ---------- */
+  function vJobs() {
+    const f = state.full, w = wo(), l = f.lift;
+    $('view').innerHTML = `
+      <div class="card mb16"><div class="between mb8"><div class="flex"><span class="grade-letter g-${l.grade}">${l.grade}</span>
+          <div><b style="color:var(--ul-ink);font-size:16px">Block ${l.block} · ${l.name}</b><div class="small muted">${w ? `${w.id} · ${w.part || ''}` : 'No open work order'}</div></div></div>
+          <span class="pill ${w ? woPill(w.status) : 'pill-neutral'}">${w ? w.status : 'monitoring'}</span></div>
+        <div class="grid grid-4" style="gap:10px">
+          <div class="tile"><div class="k">Drift</div><div class="v">${l.drift_ratio.toFixed(2)}×</div></div>
+          <div class="tile"><div class="k">Time left</div><div class="v">${l.days_left != null ? `~${Math.round(l.days_left)} d` : '—'}</div></div>
+          <div class="tile"><div class="k">Elderly / OKU units</div><div class="v">${l.serves_oku}</div></div>
+          <div class="tile"><div class="k">Rides (7 d)</div><div class="v">${f.trend.slice(-7).reduce((a, p) => a + p.rides, 0)}</div></div></div>
+        <div class="between mt16"><div class="flex">${i('chart')}<span class="small" style="font-weight:700">14-day drift</span></div>${C.sparkline(f.trend)}</div>
+        <div class="flex mt16" style="flex-wrap:wrap">
+          ${w && w.status === 'draft' ? `<button class="btn-primary" onclick="UL.tech.approve('${w.id}')">${i('check')} Approve work order</button><button class="btn-secondary" onclick="UL.tech.askWhy()">${i('chat', 'ic ic-sm')} Ask WorkBuddy "why?"</button>` : ''}
+          ${w && w.status === 'approved' ? `<button class="btn-primary" onclick="UL.tech.fixed('${w.id}')">${i('wrench')} Mark fixed</button>` : ''}
+          ${!w ? `<span class="pill pill-neutral">Nothing to approve — the AI is watching</span>` : ''}</div></div>
+      <div class="grid grid-2">${diagramCard()}${heartbeatCard()}</div>`;
+  }
+
+  /* ---------- view 2: Sensor Signals ---------- */
+  function vSignals() {
+    const f = state.full, ride = f.latest_ride || {}, base = baseMap(ride.busy ? 1 : 0);
+    const m = (k, u = '') => ({ v: fmt(ride[k], u), b: base[k] != null ? fmt(base[k], u) : '—', r: ratio(ride[k], base[k]) });
+    const tile = (label, x) => `<div class="tile"><div class="k">${label}</div><div class="v">${x.v}</div><div class="muted small">normal ${x.b}${x.r != null ? ` · ${x.r.toFixed(2)}×` : ''}</div></div>`;
+    $('view').innerHTML = `
+      <div class="grid grid-3 mb16">
+        <div class="card"><h3>${i('activity')} MPU-6050 IMU</h3>
+          ${tile('Door jolt', m('door_jolt'))}${tile('Start jerk', m('start_jerk'))}${tile('Stop jolt', m('stop_jolt'))}${tile('Mid-shaft shake RMS', m('shake_rms'))}</div>
+        <div class="card"><h3>${i('gauge')} BMP390 Barometer</h3>
+          ${tile('Floor height (to)', { v: ride.to_floor ?? '—', b: `${ride.from_floor ?? 0}→`, r: null })}${tile('Top speed', m('top_speed_mps', 'm/s'))}${tile('Trip time', m('trip_s', 's'))}
+          <div class="card-highlight" style="padding:10px;margin-top:8px"><div class="small" style="font-weight:700">${i('lock', 'ic ic-sm')} Edge entrapment lock</div><div class="muted small">Runs on the Pi with no signal: car stopped between floors + no door movement 60 s → P0.</div></div></div>
+        <div class="card"><h3>${i('mic')} Acoustic / Door</h3>
+          ${tile('Door open', m('door_open_s', 's'))}${tile('Door close', m('door_close_s', 's'))}${tile('Door jolt', m('door_jolt'))}${tile('Sound level', m('door_sound_db', 'dB'))}
+          <div class="muted small mt8">— = not measured on the MVP box (no mic / door timing yet).</div></div>
       </div>
-      <div class="grid grid-2">
-        <div class="card-highlight">
-          <h3>Recommended spare part</h3>
-          <p style="font-size:17px;font-weight:700;color:var(--ul-ink)">${spareMap[topPart.part] || topPart.label}</p>
-          <p class="muted small">Top risk: ${topPart.label} at ${topPart.score != null ? topPart.score.toFixed(2) + '× normal' : '—'}. Caught early it's a cheap part.</p>
-        </div>
-        <div class="card">
-          <h3>Best repair slot</h3>
-          <p style="font-size:17px;font-weight:700;color:var(--ul-ink)">${wo && wo.slot ? wo.slot : 'Thu 2–4 AM (quietest)'}</p>
-          <p class="muted small">Rides dip lowest overnight — least disruption to residents.</p>
-          <div class="divider"></div>
-          <h3>Test repair verification (demo)</h3>
-          <div class="flex" style="flex-wrap:wrap">
-            <button class="btn-secondary" onclick="demoFix(1)">Fake fix → should be Held</button>
-            <button class="btn-secondary" onclick="demoFix(2)">Real fix → should verify</button>
-          </div>
-          <div class="small mt8" id="demo-fix-status"></div>
-        </div>
-      </div>`;
-  }
-  window.toggleCheck = (part) => { state.checked[part] = !state.checked[part]; };
-  window.demoFix = async (phase) => {
-    const el = $('demo-fix-status');
-    try {
-      const r = await UL.api.post('/api/demo/fakefix', { phase });
-      el.innerHTML = phase === 1 ? `<span class="pill pill-act">Held — readings still high</span>` : `<span class="pill pill-good">✓ Verified — payment released</span>`;
-    } catch (e) { el.textContent = 'Error: ' + e.message; }
-  };
-
-  /* ---------- tab 4: repair proof ---------- */
-  async function renderProof() {
-    const wo = state.wos.find((w) => w.id === state.selectedWo) || state.wos[0];
-    let proof = null;
-    if (wo) { try { proof = (await UL.api.get(`/api/workorders/${wo.id}/proof`)).data; } catch {} }
-    const verifiedProof = (state.full.proofs || []).find((p) => p.result === 'verified');
-    const p = proof || verifiedProof;
-    $('tab-body').innerHTML = `
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Repair proof ${wo ? `· ${wo.id}` : ''}</h3>
-          ${p && p.before_ratio != null ? `${UL.charts.beforeAfter(p.before_ratio, p.after_ratio ?? p.before_ratio)}
-            <div class="flex mt8">
-              ${p.result === 'verified' ? '<span class="pill pill-good">✓ Verified — back to normal</span>'
-                : p.result === 'held' ? '<span class="pill pill-act">Held — readings still high</span>'
-                : '<span class="pill pill-watch">Checking… collecting post-fix rides</span>'}
-            </div>
-            <div class="muted small mt8">${p.rides_checked} rides checked${p.result === 'held' ? ' — sign-off withheld until readings return below 1.15×' : ''}</div>`
-          : '<p class="muted">No proof yet. Mark a job fixed, then the AI watches the next ~40 rides.</p>'}
-        </div>
-        <div class="card">
-          <h3>JMB payment</h3>
-          <p style="font-size:20px;font-weight:800;color:${p && p.result === 'verified' ? 'var(--ul-good-text)' : p && p.result === 'held' ? 'var(--ul-act-text)' : 'var(--ul-ink)'}">
-            ${p ? (p.result === 'verified' ? 'Released' : p.result === 'held' ? 'Held' : 'Pending') : '—'}</p>
-          <p class="muted small">Payment releases only when readings prove the repair worked. That is the whole point of U-Lift.</p>
-          <div class="divider"></div>
-          <div class="small">Work order status: ${wo ? `<span class="pill ${woPill(wo.status)}">${wo.status}</span>` : '—'}</div>
-        </div>
-      </div>`;
+      <div class="grid grid-2 mb16">${fingerprintCard()}
+        <div class="card"><h3>${i('elevator')} Sibling cross-check</h3>
+          ${state.sibling ? `<div class="flex mb8"><span class="pill pill-neutral">${state.sibling.lift.block} ${state.sibling.lift.name}</span><b style="color:var(--ul-ink)">${state.sibling.lift.drift_ratio.toFixed(2)}×</b></div>
+            <p class="small">${state.sibling.lift.drift_ratio < 1.3 && f.lift.drift_ratio >= 1.3 ? 'Sibling is normal, so the drift is specific to this lift — not weather, not building power.' : 'Both lifts sit in the same band.'}</p>` : '<p class="muted small">No sibling lift.</p>'}
+          <div class="divider"></div><h3>${i('qr')} Rider QR agreement</h3><p class="small"><b style="color:var(--ul-ink)">${f.rider_rides_24h}</b> rider rides in 24 h — phones confirm the roof box.</p></div></div>
+      <div class="card"><h3>${i('signal')} Live ride stream · Pi Box vs Rider QR</h3><div id="ride-stream"></div></div>`;
+    rideStream('ride-stream');
   }
 
-  /* ---------- P0 overlay ---------- */
-  let p0Timer = null;
+  /* ---------- view 3: AI Repair Plan ---------- */
+  function vPlan() {
+    const f = state.full, w = wo(), top = f.risk_leaderboard[0];
+    $('view').innerHTML = `
+      <div class="grid grid-2 mb16"><div class="card"><h3>${i('chart')} AI wear forecast</h3>${C.trend(f.trend, { forecastDays: f.forecast_days_left })}
+          <p class="muted small">Reaches fix-now (2.0×) in ${f.forecast_days_left != null ? `~${Math.round(f.forecast_days_left)} days` : '—'}.</p></div>
+        <div class="card"><h3>${i('check')} AI Check & Repair Checklist <span class="muted small">by subsystem risk</span></h3>
+          ${f.risk_leaderboard.filter((r) => r.status !== 'no_data').map((r, k) => `<label class="check-item"><input type="checkbox" ${state.checked[r.part] ? 'checked' : ''} onchange="UL.tech.check('${r.part}')">
+            <div><b>${k + 1}. ${r.label}</b><div class="muted small">${r.detail.map((d) => `${d.metric} ${d.ratio != null ? d.ratio.toFixed(2) + '×' : '—'}`).join(' · ')}</div></div>
+            <span class="pill ${riskPill(r.status)} risk">${r.score.toFixed(2)}×</span></label>`).join('')}</div></div>
+      <div class="card-dark"><div class="grid grid-3" style="gap:14px">
+        <div><div class="small" style="color:#999;font-weight:700">SPARE PART TO BRING</div><div style="font-weight:800;font-size:16px;margin-top:4px">${SPARE[top.part] || top.label}</div></div>
+        <div><div class="small" style="color:#999;font-weight:700">QUIETEST REPAIR SLOT</div><div style="font-weight:800;font-size:16px;margin-top:4px">${w && w.slot ? w.slot : 'Thu 2–4 AM'}</div><div class="small" style="color:#FF9C40">${i('users', 'ic ic-sm')} ${f.lift.serves_oku} elderly/OKU units — notify residents</div></div>
+        <div><div class="small" style="color:#999;font-weight:700">VERIFY REPAIR (DEMO)</div><div class="flex mt8" style="flex-wrap:wrap">
+          <button class="btn-secondary" style="background:#fff" onclick="UL.tech.fix(1)">${i('play', 'ic ic-sm')} Step 5a · Fake fix</button>
+          <button class="btn-secondary" style="background:#fff" onclick="UL.tech.fix(2)">${i('check', 'ic ic-sm')} Step 5b · Real fix</button></div></div></div></div>`;
+  }
+
+  /* ---------- view 4: Repair Proof ---------- */
+  function vProof() {
+    const w = wo(), p = w && w.proof, f = state.full;
+    const verdict = !p ? 'none' : p.result;
+    const banner = verdict === 'verified' ? `<div class="card-highlight mb16" style="border-color:var(--ul-good)"><div class="flex">${i('check', 'ic ic-lg')}<div><b style="color:var(--ul-ink)">✓ Verified — safe to release payment</b><div class="small">Readings back under 1.15× after ${p.rides_checked} rides.</div></div></div></div>`
+      : verdict === 'held' ? `<div class="card mb16" style="border-color:var(--ul-act);background:var(--ul-act-soft)"><div class="flex">${i('alert', 'ic ic-lg')}<div><b style="color:var(--ul-act-text)">Held — payment withheld</b><div class="small">Readings still ${p.after_ratio.toFixed(2)}× after ${p.rides_checked} rides. Contractor must re-check.</div></div></div></div>`
+      : `<div class="card mb16"><div class="flex">${i('clock', 'ic ic-lg')}<div><b style="color:var(--ul-ink)">${verdict === 'pending' ? `Checking — ${p.rides_checked} / 40 rides` : 'No proof yet'}</b><div class="small">Mark the job fixed, then the AI watches the next ~40 rides.</div></div></div></div>`;
+    $('view').innerHTML = `${banner}
+      <div class="grid grid-2"><div class="card"><h3>${i('chart')} Before vs after ${w ? `· ${w.id}` : ''}</h3>
+        ${p && p.before_ratio != null ? C.beforeAfter(p.before_ratio, p.after_ratio ?? p.before_ratio) : '<p class="muted small">No readings yet.</p>'}</div>
+      <div class="card"><h3>${i('file')} JMB payment status</h3>
+        <div style="font-size:34px;font-weight:800;color:var(--ul-ink)">${verdict === 'verified' ? 'Released' : verdict === 'held' ? 'Held' : 'Pending'}</div>
+        <p class="small mt8">The JMB pays only for repairs the readings prove. Work order status: ${w ? `<span class="pill ${woPill(w.status)}">${w.status}</span>` : '—'}</p>
+        <div class="flex mt16" style="flex-wrap:wrap">
+          <button class="btn-secondary" onclick="UL.tech.fix(1)">${i('play', 'ic ic-sm')} Step 5a · Fake fix</button>
+          <button class="btn-secondary" onclick="UL.tech.fix(2)">${i('check', 'ic ic-sm')} Step 5b · Real fix</button></div></div></div>`;
+  }
+
+  /* ---------- view 5: P0 Rescue ---------- */
+  function vRescue() {
+    $('view').innerHTML = `<div class="grid grid-2">
+      <div class="card" style="border-color:var(--ul-crimson)"><h3 style="color:var(--ul-crimson)">${i('sos')} When a P0 fires</h3>
+        <ol style="padding-left:18px;font-size:14px" class="small">
+          <li>The Pi's edge check or a resident QR SOS raises P0 — this screen goes full-screen crimson in under 2 s.</li>
+          <li>Confirm floors, car power, people inside, and whether elderly / OKU residents are involved.</li>
+          <li><b>I'm on my way</b> notifies the resident's phone live. <b>Talk to the car</b> (pilot) calms passengers.</li>
+          <li>Call Bomba (999) if someone is trapped. Only the licensed contractor enters the shaft.</li>
+          <li><b>Clear P0</b> resolves the alert — the Pi screen and ESP32 room light return to the grade colour.</li></ol>
+        <button class="btn-danger mt16" onclick="UL.tech.drill()">${i('play')} Run P0 drill (SIMULATED)</button></div>
+      <div class="card"><h3>${i('shield')} Safety rules</h3>
+        <p class="small">U-Lift is monitoring and decision support — never a certified safety device. It never connects to the lift controller or safety circuit. The lift's own alarm button and intercom remain the primary channel.</p>
+        <div class="divider"></div><h3>${i('signal')} Alert path</h3>
+        <div class="flex" style="flex-wrap:wrap"><span class="tag orange-text">Pi edge check</span>${i('arrow')}<span class="tag orange-text">5G priority slice</span>${i('arrow')}<span class="tag orange-text">U-Lift cloud</span>${i('arrow')}<span class="tag ink">Technician &lt; 2 s</span></div></div></div>`;
+  }
+
+  /* ---------- P0 overlay actions ---------- */
+  let timer = null;
   function showP0(d) {
     state.p0 = { ...d, started_at: d.started_at || new Date().toISOString() };
     $('p0-overlay').classList.add('show');
-    $('p0-lift').textContent = d.lift_id;
-    $('p0-floors').textContent = floorsText(d.between_floors);
+    $('p0-lift').textContent = `${d.lift_id}`;
+    $('p0-lift2').textContent = d.lift_id;
+    $('p0-floors').textContent = Array.isArray(d.between_floors) ? `between floors ${d.between_floors.join(' and ')}` : 'between floors (unknown)';
     $('p0-power').textContent = d.car_power || 'unknown';
-    $('p0-phones').textContent = d.phones_in_car != null ? `${d.phones_in_car}${d.has_oku ? ' (elderly/OKU present)' : ''}` : 'unknown';
+    $('p0-people').textContent = d.phones_in_car != null ? `${d.phones_in_car} phone(s)` : 'unknown';
+    $('p0-oku').textContent = d.has_oku ? 'YES — elderly / OKU on board' : 'none reported';
     $('p0-alarm').textContent = d.own_alarm ? 'pressed' : 'not pressed';
-    const SOS_LABELS = { trapped: 'Trapped inside', stop_drop: 'Sudden stop / drop', power: 'Power out', medical: 'Medical / wheelchair urgent' };
-    $('p0-note').textContent = d.reason === 'sos'
-      ? `Resident SOS via Lift Passport QR — ${SOS_LABELS[d.sos_type] || 'emergency'}`
-      : d.reason === 'test' ? 'TEST button (demo)' : 'Box edge check — no one pressed the alarm';
-    $('p0-chip').innerHTML = '<span class="pill pill-p0">P0 ACTIVE</span>';
-    clearInterval(p0Timer);
-    p0Timer = setInterval(() => {
-      const s = Math.floor((Date.now() - Date.parse(state.p0.started_at)) / 1000);
-      $('p0-timer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    }, 1000);
+    const SOS = { trapped: 'Trapped inside', stop_drop: 'Sudden stop / drop', power: 'Power out', medical: 'Medical / wheelchair urgent' };
+    $('p0-note').textContent = d.reason === 'sos' ? `Resident QR SOS — ${SOS[d.sos_type] || 'emergency'}` : d.reason === 'test' ? 'TEST button (demo)' : 'Edge check — nobody pressed the alarm';
+    clearInterval(timer);
+    timer = setInterval(() => { const s = Math.floor((Date.now() - Date.parse(state.p0.started_at)) / 1000);
+      $('p0-timer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
+    sidebar();
   }
-  function hideP0() {
-    $('p0-overlay').classList.remove('show');
-    $('p0-chip').innerHTML = '';
-    clearInterval(p0Timer);
-  }
-  window.talkToCar = () => alert('Pilot feature — two-way voice over 5G. The car hears: "Help is on the way. Please stay calm."');
-  window.onMyWay = async () => {
-    if (state.p0 && state.p0.alert_id) {
-      await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/enroute`).catch(() => {});
-      $('p0-note').textContent = 'En route — residents watching the SOS have been notified live.';
-    } else alert('Status shared with JMB dashboard: technician en route.');
-  };
-  window.clearP0 = async () => {
-    if (state.p0 && state.p0.alert_id) await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/resolve`);
-    hideP0();
-    render(); // Pi screen + ESP32 light turn green again (grade-based status returns)
-  };
+  function hideP0() { $('p0-overlay').classList.remove('show'); state.p0 = null; clearInterval(timer); sidebar(); }
 
-  /* ---------- live wiring ---------- */
+  UL.tech = {
+    approve: async (id) => { await UL.api.post(`/api/workorders/${id}/approve`, { approved_by: 'Technician' }); load().then(render); },
+    fixed: async (id) => { await UL.api.post(`/api/workorders/${id}/fixed`); load().then(render); },
+    fix: async (phase) => { await UL.api.post('/api/demo/fakefix', { phase }); load().then(render); },
+    check: (part) => { state.checked[part] = !state.checked[part]; },
+    askWhy: () => { alert('WorkBuddy: ' + state.full.lift.id + ' drifts ' + state.full.lift.drift_ratio.toFixed(2) + '× — top risk ' + state.full.risk_leaderboard[0].label + '. A draft work order is ready on JMB Ops.'); },
+    drill: () => UL.api.post('/api/demo/p0'),
+    talk: () => alert('Pilot: two-way voice over 5G. The car hears: "Help is on the way. Please stay calm."'),
+    enroute: async () => { if (state.p0) { await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/enroute`); $('p0-note').textContent = 'En route — residents watching the SOS were notified live.'; } },
+    clear: async () => { if (state.p0) await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/resolve`); hideP0(); load().then(render); }
+  };
   UL.live.on('p0', showP0);
   document.addEventListener('p0-open', (e) => showP0(e.detail));
   UL.live.on('p0_resolved', hideP0);
-  UL.live.on('ride', () => { if (state.tab === 'signals') render(); });
-  UL.live.on('grade', render);
-  UL.live.on('workorder', render);
-  UL.live.on('proof', () => { if (state.tab === 'proof') render(); });
-  UL.live.on('box_offline', () => { if (state.tab === 'jobs') render(); });
-  UL.live.on('tick', () => { if (state.tab === 'jobs' || state.tab === 'signals') render(); });
-  document.addEventListener('demo-step', render);
+  UL.live.on('ride', () => { if (['signals', 'jobs'].includes(state.view)) load().then(render); });
+  UL.live.on('grade', () => load().then(render)); UL.live.on('workorder', () => load().then(render)); UL.live.on('proof', () => load().then(render));
+  document.addEventListener('demo-step', () => load().then(render));
 
-  render();
+  load().then(render);
+  return UL.tech;
 })();
