@@ -224,7 +224,8 @@ function advanceProofs(liftId) {
     WHERE wo.lift_id = ? AND rp.result = 'pending' AND wo.status = 'fixed'`).all(liftId);
   const events = [];
   for (const proof of pending) {
-    const postRides = db.prepare(`SELECT * FROM rides WHERE lift_id = ? AND time > ?`)
+    // >= not >: rides arriving in the same millisecond as the fix are still post-fix.
+    const postRides = db.prepare(`SELECT * FROM rides WHERE lift_id = ? AND time >= ?`)
       .all(liftId, proof.fixed_at);
     db.prepare('UPDATE repair_proofs SET rides_checked = ? WHERE id = ?')
       .run(postRides.length, proof.id);
