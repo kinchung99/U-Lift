@@ -79,6 +79,26 @@ U-Lift works in four steps.
 
 Full parts list, wiring, setup steps and code outline: **[docs/hardware.md](docs/hardware.md)**
 
+### How the box plugs into the AI and website
+
+<p align="center"><img src="assets/pi-integration.svg" alt="Diagram. Left, Khaled's side in the lift: the Pi 5 U-Lift Box and the ESP32-S3 light or watch. Middle, the contract of four messages: 1 POST /api/rides after every ride, 2 POST /api/alerts/p0 for a possible entrapment, 3 POST /api/heartbeat every 10 s, 4 GET /api/lifts/{id} returning status and grade to the Pi screen and the ESP32. Right, Chan's side in the cloud: API and database, AI, website." width="100%"></p>
+
+**The Pi box is a sensor that speaks JSON.** It sends three messages to the U-Lift server: a summary after every ride, a P0 alert, and a heartbeat every 10 s. It reads one: the lift's status. Learning, grades, forecasts and work orders all happen in the cloud.
+
+| | Khaled: Pi 5 + ESP32-S3 | Chan: server, AI and dashboards |
+|---|---|---|
+| **Built** | The box program and its Pi set-up in [`edge/`](edge/README.md); the status light in [`firmware/`](firmware/README.md) | The prototype in [`prototype/`](prototype/): API, AI, dashboards and demo bar |
+| **Tested** | With Chan's server on a laptop, 9 Dec. Not yet on the real Pi and sensors | Contract check 29 of 29, AI tests 38 of 38, smoke tests 38 of 38 |
+| **Next** | The real Pi: [Day 1 checklist](edge/README.md#day-1-with-the-real-pi) | Deploy where the demo runs, and share the address and the device key |
+
+**What the dashboard shows from the box:** whether the box is online, its queue and temperature, every ride tagged REAL or SIMULATED, the latest ride against the lift's own normal, the AI's grade and forecast, and P0 alerts at once. A new real box first learns its own normal from 20 real rides; until then the dashboard shows its readings and "Learning this box's own normal: n of 20".
+
+<p align="center"><img src="assets/screens/dashboard-lift-hardware.png" alt="Chan's dashboard, Lift Hardware view for Block B Lift 2: health gauge at grade C with a Watch pill, the Pi Box Heartbeat card showing Online and the box's queue, firmware, temperature and power, and the latest ride fingerprint tagged SIMULATED." width="100%"></p>
+
+*Chan's dashboard running locally on 9 Dec with its seeded demo data: everything on it is SIMULATED, including the box heartbeat, until the real box connects.*
+
+**Step by step for both of us:** roles, the plan to Thursday, the server side, the JSON and the Pi set-up are in **[docs/hardware-integration.md](docs/hardware-integration.md)**.
+
 <p align="center"><img src="assets/placement.svg" alt="Where the box goes: car roof near the door motor" width="80%"></p>
 
 **Backup:** if the box is offline, riders' phones still report, so U-Lift can tell "box broken" from "lift broken".
@@ -94,7 +114,7 @@ Full parts list, wiring, setup steps and code outline: **[docs/hardware.md](docs
 **Building manager (JMB):** every lift on one page, plus a WorkBuddy chat that answers "why?".
 <img src="assets/screens/manager.png" alt="JMB dashboard and WorkBuddy chat" width="100%">
 
-Screen-by-screen spec, data model and API: **[docs/app-and-dashboard.md](docs/app-and-dashboard.md)**
+Screen-by-screen spec, data model and API: **[docs/app-and-dashboard.md](docs/app-and-dashboard.md)**. What the lift page shows from the Pi box: [section 3](#how-the-box-plugs-into-the-ai-and-website).
 
 ## 5. How the AI decides
 
@@ -176,8 +196,8 @@ Full script, the 8-slide outline and Q&A: **[docs/demo-and-pitch.md](docs/demo-a
 | Who | Works on | Folder |
 |---|---|---|
 | Hardware and visuals | Posters, thumbnails and diagrams of the U-Lift Box and IoT setup | `posters/` (to add) |
-| Apps and prototype | Rider app, technician app, JMB dashboard, demo flow | `prototype/` (to add) |
-| Edge code | Python on the Raspberry Pi | `edge/` (to add) |
+| Apps and prototype | Rider app, technician app, JMB dashboard, demo flow | [`prototype/`](prototype/) |
+| Edge code | Python on the Raspberry Pi, and the ESP32-S3 status light | [`edge/`](edge/README.md), [`firmware/`](firmware/README.md) |
 
 ```text
 U-Lift/
@@ -185,10 +205,16 @@ U-Lift/
 ├── DESIGN.md                ← colours, fonts, components, poster rules
 ├── docs/
 │   ├── hardware.md          ← Raspberry Pi parts, wiring, setup, code outline
+│   ├── hardware-integration.md ← Pi 5 + ESP32-S3 ↔ AI + website: roles, plan, API, screens
 │   ├── app-and-dashboard.md ← screens, data model, API, WorkBuddy
 │   ├── ai-and-5g.md         ← how the AI works, why 5G
 │   ├── demo-and-pitch.md    ← demo script, slides, Q&A, evidence checklist
 │   └── sources.md           ← every number, with links
+├── prototype/               ← the working app: API, AI, dashboards, demo bar (Node 22)
+├── edge/                    ← Pi box program, Pi set-up and checks, test tools
+├── firmware/                ← ESP32-S3 status light (Arduino)
+├── workbuddy-skill/         ← WorkBuddy skill "U-Lift Ops"
+├── CODEBUDDY_LOG.md         ← CodeBuddy build log
 └── assets/                  ← all diagrams (SVG) and screen mock-ups (PNG)
 ```
 
@@ -198,7 +224,8 @@ U-Lift/
 
 | Layer | Tools |
 |---|---|
-| Edge (in the lift) | Raspberry Pi OS · Python 3 · Adafruit sensor libraries · NumPy · SQLite buffer · MQTT or HTTPS |
+| Edge (in the lift) | Raspberry Pi OS · Python 3.11 · Adafruit sensor libraries · SQLite buffer · HTTPS + JSON |
+| Status light | ESP32-S3 · Arduino · reads the lift's status from the API |
 | Network | U Mobile ULTRA5G (phone hotspot for the demo, 5G HAT or RedCap modem for the pilot) |
 | Cloud | Tencent Cloud (Lighthouse) · API + database · Python AI service |
 | Apps | Web app / PWA for riders and technicians · web dashboard for the JMB |
