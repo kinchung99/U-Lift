@@ -57,7 +57,11 @@ UL.tech = (function () {
   function nodeCard() {
     const b = state.full.box, ago = b && b.last_heartbeat ? Math.round((Date.now() - Date.parse(b.last_heartbeat)) / 1000) : null;
     return `<div class="card"><div class="card-head"><h3>${i('chip')} Pi node</h3>${b ? `<span class="pill ${b.sensor_online ? 'pill-good' : 'pill-act'}">${b.sensor_online ? '● Online' : 'Offline'}</span>` : ''}</div>
-      ${b ? `<div class="kv"><span>Node</span><b>${b.id}</b></div><div class="kv"><span>Last check-in</span><b>${ago != null ? ago + ' s ago' : '—'}</b></div>
+      ${b ? `<div class="hw-banner compact ${b.sensor_online ? '' : 'off'}">
+          <img src="/assets/visuals/ulift-box-studio.jpg" alt="U-Lift Raspberry Pi 5 edge node">
+          <div class="hw-meta"><div><div class="hw-id">${b.id}</div><div class="hw-sub">Raspberry Pi 5 · Car roof mount</div></div></div>
+        </div>
+        <div class="kv"><span>Last check-in</span><b>${ago != null ? ago + ' s ago' : '—'}</b></div>
         <div class="kv"><span>Firmware</span><b>${b.fw ?? '—'}</b></div><div class="kv"><span>Board temperature</span><b>${b.temp_c != null ? b.temp_c + ' °C' : '—'}</b></div>
         <div class="kv"><span>Rides waiting to send</span><b>${b.queue_count ?? 0}</b></div><div class="kv"><span>State</span><b>${b.state ?? '—'}</b></div>` : '<p class="muted small">No Pi fitted.</p>'}</div>`;
   }

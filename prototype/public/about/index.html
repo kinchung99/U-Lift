@@ -11,12 +11,17 @@
 <body>
   <main class="page">
     <section class="hero-ultra">
-      <div>
-        <h1>Every ride checks the lift. <span class="o">Every repair proves itself.</span></h1>
-        <p>A Raspberry Pi on each lift car and riders' phones send every ride over U Mobile 5G. The AI spots a failing lift days early, books the fix, then checks the repair worked.</p>
-        <div class="cta">
-          <a class="btn-primary" href="/" style="background:var(--ul-orange);color:var(--ul-black)">Open the live dashboard</a>
-          <button class="btn-secondary" id="start-demo">Run the 6-step demo</button>
+      <div class="hero-ultra-grid">
+        <div>
+          <h1>Every ride checks the lift. <span class="o">Every repair proves itself.</span></h1>
+          <p>A Raspberry Pi on each lift car and riders' phones send every ride over U Mobile 5G. The AI spots a failing lift days early, books the fix, then checks the repair worked.</p>
+          <div class="cta">
+            <a class="btn-primary" href="/" style="background:var(--ul-orange);color:var(--ul-black)">Open the live dashboard</a>
+            <button class="btn-secondary" id="start-demo">Run the 6-step demo</button>
+          </div>
+        </div>
+        <div class="hero-media">
+          <img src="/assets/visuals/ulift-box-studio.jpg" alt="U-Lift Raspberry Pi 5 edge sensor unit">
         </div>
       </div>
       <div class="facts">
@@ -35,15 +40,15 @@
     <div class="section-title"><h2>The demo, step by step</h2><p>Steps marked Real run on the actual hardware</p></div>
     <section class="grid grid-2" id="story"></section>
 
-    <div class="section-title"><h2>Diagrams</h2></div>
+    <div class="section-title"><h2>Hardware &amp; architecture</h2><p>From the roof-mounted Raspberry Pi to verified repairs</p></div>
     <div class="subtabs" id="diagram-tabs" role="tablist">
-      <button class="subtab active" data-src="/assets/system-architecture.svg">System</button>
-      <button class="subtab" data-src="/assets/ulift-box.svg">Inside the box</button>
-      <button class="subtab" data-src="/assets/placement.svg">Where it goes</button>
-      <button class="subtab" data-src="/assets/wiring.svg">Wiring</button>
-      <button class="subtab" data-src="/assets/today-vs-ulift.svg">Today vs U-Lift</button>
+      <button class="subtab active" data-k="system">System</button>
+      <button class="subtab" data-k="box">Inside the box</button>
+      <button class="subtab" data-k="placement">Where it goes</button>
+      <button class="subtab" data-k="wiring">Wiring</button>
+      <button class="subtab" data-k="timeline">Today vs U-Lift</button>
     </div>
-    <div class="card" style="padding:14px"><img class="img-diagram" id="diagram" src="/assets/system-architecture.svg" alt="U-Lift system diagram"></div>
+    <div class="visual-stage" id="visual-stage"></div>
 
     <p class="foot-note">Hackathon prototype for AI NXT 2026. Not an official U Mobile product. U-Lift is a monitoring aid, not a certified lift safety device: it never connects to the lift controller or safety circuit.</p>
   </main>
@@ -80,11 +85,64 @@
       ['REAL', 'Entrapment alert', 'Hold the box still between floors. The technician gets a P0 alert in under 2 s.']
     ].map(([mode, t, d], k) => `<div class="story"><span class="num">${k + 1}</span><div><h4>${t}</h4><p>${d}</p></div><span class="pill ${mode === 'REAL' ? 'pill-real' : 'pill-sim'}">${mode === 'REAL' ? 'Real' : 'Simulated'}</span></div>`).join('');
 
+    const VISUALS = {
+      system: {
+        src: '/assets/visuals/system-ecosystem.jpg', photo: true, dark: false,
+        alt: 'U-Lift end-to-end 5G lift monitoring ecosystem model',
+        legend: [
+          ['01 · In the lift', 'Edge sensing', 'Pi 5 box on the car roof plus opt-in rider phones capture every trip.'],
+          ['02 · U Mobile 5G', 'Priority telemetry', '1 KB ride summaries travel over 5G; entrapment P0 alerts take the priority slice.'],
+          ['03 · U-Lift Cloud', 'AI forecasting', 'Learns each lift\'s own normal, names the wearing part and estimates days left.'],
+          ['04 · People who act', 'Closed-loop proof', 'Technicians fix overnight, residents get notices, JMB pays only on verified proof.']
+        ]
+      },
+      box: {
+        src: '/assets/visuals/ulift-box-studio.jpg', photo: true, dark: true,
+        alt: 'Inside the U-Lift Raspberry Pi 5 edge sensor enclosure',
+        legend: [
+          ['Edge compute', 'Raspberry Pi 5', 'Builds ride fingerprints and runs entrapment detection locally, even offline.'],
+          ['Motion & height', 'MPU-6050 + BMP390', 'Shared 3.3 V I²C sensors measure door jolts, shaft shake, speed and floor position.'],
+          ['Connectivity', '5G antenna / hotspot', 'Demo connects via U Mobile 5G hotspot; pilot uses an integrated 5G RedCap modem.'],
+          ['Field controls', 'Status LED & TEST', 'Instant health indicator and tactile test trigger; pilot adds UPS battery backup.']
+        ]
+      },
+      placement: {
+        src: '/assets/visuals/elevator-roof-install.jpg', photo: true, dark: false,
+        alt: 'Architectural cutaway showing the U-Lift Box mounted magnetically on the elevator car roof',
+        legend: [
+          ['Acoustic sweet spot', 'Next to door operator', 'Captures door-roller jolts and rail vibration clearly from the top of the cab.'],
+          ['Zero-drill mount', 'Magnets + steel tether', 'Attaches to the steel car roof in minutes; only licensed contractors access the roof.'],
+          ['Listen-only safety', 'No controller wiring', 'Zero electrical connection to lift safety circuits, brakes, or car alarm button.']
+        ]
+      },
+      wiring: {
+        src: '/assets/wiring.svg', photo: false, dark: false,
+        alt: 'Raspberry Pi 5 40-pin GPIO and I2C wiring schematic',
+        legend: []
+      },
+      timeline: {
+        src: '/assets/today-vs-ulift.svg', photo: false, dark: false,
+        alt: 'Comparison timeline: reactive breakdown today versus predictive overnight repair with U-Lift',
+        legend: []
+      }
+    };
+
+    function renderVisual(k) {
+      const v = VISUALS[k] || VISUALS.system;
+      $('visual-stage').innerHTML = `
+        <div class="visual-frame${v.dark ? ' dark' : ''}${v.photo ? ' photo' : ''}">
+          <img src="${v.src}" alt="${v.alt}">
+        </div>
+        ${v.legend.length ? `<div class="visual-legend">${v.legend.map(([tag, title, desc]) =>
+          `<div class="vl-item"><div class="vl-k">${tag}</div><div class="vl-t">${title}</div><div class="vl-d">${desc}</div></div>`).join('')}</div>` : ''}`;
+    }
+
     $('diagram-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('.subtab'); if (!b) return;
       document.querySelectorAll('#diagram-tabs .subtab').forEach((x) => x.classList.toggle('active', x === b));
-      $('diagram').src = b.dataset.src; $('diagram').alt = b.textContent + ' diagram';
+      renderVisual(b.dataset.k);
     });
+    renderVisual('system');
     $('start-demo').onclick = () => { UL.demoBar.open(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   })();
   </script>

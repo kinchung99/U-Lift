@@ -255,9 +255,13 @@
     const f = state.full; if (!f) return;
     const b = f.box, l = f.lift, on = b && b.sensor_online;
     $('node-detail').innerHTML = b ? `
-      <div class="nd-head"><span class="nd-ic ${on ? '' : 'off'}">${i('chip', 'ic ic-lg')}</span>
-        <div><b class="ink">${b.id}</b><div class="small muted">Pi node on ${nameOf(l)}</div></div></div>
-      <div class="kv"><span>Status</span>${on ? '<span class="pill pill-good">● Online</span>' : '<span class="pill pill-act">Offline</span>'}</div>
+      <div class="hw-banner ${on ? '' : 'off'}">
+        <img src="/assets/visuals/ulift-box-studio.jpg" alt="U-Lift Raspberry Pi 5 edge node">
+        <div class="hw-meta">
+          <div><div class="hw-id">${b.id}</div><div class="hw-sub">Pi 5 node on ${nameOf(l)}</div></div>
+          ${on ? '<span class="pill pill-good">● Online</span>' : '<span class="pill pill-act">Offline</span>'}
+        </div>
+      </div>
       <div class="kv"><span>Last check-in</span><b id="nd-ago" data-t="${b.last_heartbeat || ''}">${ago(b.last_heartbeat)}</b></div>
       <div class="kv"><span>Firmware</span><b>${b.fw || '—'}</b></div>
       <div class="kv"><span>Board temperature</span><b>${b.temp_c != null ? `${b.temp_c} °C` : '—'}</b></div>

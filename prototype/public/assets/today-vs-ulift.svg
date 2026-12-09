@@ -1,1 +1,94 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 290" width="1200" height="290"><style>text{font-family:Poppins, 'Helvetica Neue', Helvetica, Arial, sans-serif;}</style><defs><marker id="arO" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FF7300"/></marker><marker id="arG" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/></marker></defs><rect width="1200" height="290" fill="#FFFFFF"/><text x="30" y="38" font-size="22" font-weight="800" fill="#2B2B2B" text-anchor="start" >Same failure, two endings</text><rect x="330" y="20" width="200" height="24" rx="12" fill="none" stroke="#BDBDBD"/><text x="430" y="37" font-size="11.5" font-weight="600" fill="#757575" text-anchor="middle" >Illustrative scenario</text><text x="30" y="104" font-size="16" font-weight="800" fill="#2B2B2B" text-anchor="start" >Today</text><line x1="170" y1="94" x2="900" y2="94" stroke="#9A9A9A" stroke-width="3"/><circle cx="176.0" cy="94" r="7" fill="#9A9A9A" stroke="#fff" stroke-width="3"/><text x="170.0" y="118" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 0</text><text x="170.0" y="136.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >A door roller</text><text x="170.0" y="152.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >starts to wear</text><circle cx="322.0" cy="94" r="7" fill="#9A9A9A" stroke="#fff" stroke-width="3"/><text x="316.0" y="118" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 9</text><text x="316.0" y="136.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Riders feel jolts;</text><text x="316.0" y="152.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >nobody reports it</text><circle cx="468.0" cy="94" r="7" fill="#9A9A9A" stroke="#fff" stroke-width="3"/><text x="462.0" y="118" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 14</text><text x="462.0" y="136.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Lift stops; elderly</text><text x="462.0" y="152.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >residents stranded</text><circle cx="614.0" cy="94" r="7" fill="#9A9A9A" stroke="#fff" stroke-width="3"/><text x="608.0" y="118" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 16</text><text x="608.0" y="136.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Contractor called;</text><text x="608.0" y="152.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >part ordered</text><circle cx="760.0" cy="94" r="7" fill="#9A9A9A" stroke="#fff" stroke-width="3"/><text x="754.0" y="118" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 30</text><text x="754.0" y="136.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Back in service;</text><text x="754.0" y="152.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >fix not verified</text><rect x="930" y="74" width="240" height="78" rx="10" fill="#F5F5F7" stroke="#9A9A9A" stroke-width="1.6"/><rect x="930" y="74" width="7" height="78" rx="3" fill="#9A9A9A"/><text x="954" y="102" font-size="20" font-weight="800" fill="#2B2B2B" text-anchor="start" >✕</text><text x="980" y="100" font-size="14" font-weight="700" fill="#2B2B2B" text-anchor="start" >~16 days down.</text><text x="980" y="119" font-size="14" font-weight="700" fill="#2B2B2B" text-anchor="start" >JMB pays without proof.</text><text x="30" y="214" font-size="16" font-weight="800" fill="#2B2B2B" text-anchor="start" >With U-Lift</text><line x1="170" y1="204" x2="900" y2="204" stroke="#FF7300" stroke-width="3"/><circle cx="176.0" cy="204" r="7" fill="#FF7300" stroke="#fff" stroke-width="3"/><text x="170.0" y="228" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 0</text><text x="170.0" y="246.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >A door roller</text><text x="170.0" y="262.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >starts to wear</text><circle cx="322.0" cy="204" r="7" fill="#FF7300" stroke="#fff" stroke-width="3"/><text x="316.0" y="228" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 2</text><text x="316.0" y="246.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Box + riders agree:</text><text x="316.0" y="262.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >door jolts rising</text><circle cx="468.0" cy="204" r="7" fill="#FF7300" stroke="#fff" stroke-width="3"/><text x="462.0" y="228" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 3</text><text x="462.0" y="246.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >AI: roller, ~10 days left.</text><text x="462.0" y="262.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Engineer approves 2 AM</text><circle cx="614.0" cy="204" r="7" fill="#FF7300" stroke="#fff" stroke-width="3"/><text x="608.0" y="228" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 4</text><text x="608.0" y="246.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Fixed overnight;</text><text x="608.0" y="262.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >residents told</text><circle cx="760.0" cy="204" r="7" fill="#FF7300" stroke="#fff" stroke-width="3"/><text x="754.0" y="228" font-size="13" font-weight="800" fill="#2B2B2B" text-anchor="start" >Day 5</text><text x="754.0" y="246.0" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >Readings normal →</text><text x="754.0" y="262.875" font-size="12.5" font-weight="400" fill="#4D4D4D" text-anchor="start" >JMB releases payment</text><rect x="930" y="184" width="240" height="78" rx="10" fill="#FFF9F1" stroke="#FF7300" stroke-width="1.6"/><rect x="930" y="184" width="7" height="78" rx="3" fill="#FF7300"/><text x="954" y="212" font-size="20" font-weight="800" fill="#2B2B2B" text-anchor="start" >✓</text><text x="980" y="210" font-size="14" font-weight="700" fill="#2B2B2B" text-anchor="start" >0 days down.</text><text x="980" y="229" font-size="14" font-weight="700" fill="#2B2B2B" text-anchor="start" >Repair proven.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 310" width="1200" height="310">
+  <style>text{font-family:Poppins,'Helvetica Neue',Helvetica,Arial,sans-serif;}</style>
+  <defs>
+    <linearGradient id="tvu-o" gradientUnits="userSpaceOnUse" x1="168" y1="220" x2="884" y2="220">
+      <stop offset="0%" stop-color="#FF9C40"/><stop offset="100%" stop-color="#FF7300"/>
+    </linearGradient>
+    <filter id="tvu-sh" x="-5%" y="-10%" width="110%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#141720" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="310" rx="16" fill="#FFFFFF"/>
+  <text x="32" y="42" font-size="22" font-weight="800" fill="#2B2B2B" letter-spacing="-0.3">Same roller wear, two outcomes</text>
+  <rect x="396" y="22" width="142" height="24" rx="12" fill="#F5F5F7" stroke="#E4E7EC"/>
+  <text x="467" y="38" text-anchor="middle" font-size="11" font-weight="600" fill="#757575">Illustrative timeline</text>
+
+  <!-- Row 1: Today -->
+  <rect x="24" y="64" width="1152" height="106" rx="14" fill="#FAFBFD" stroke="#ECEEF2"/>
+  <text x="44" y="122" font-size="15" font-weight="800" fill="#757575">Today</text>
+  <line x1="168" y1="98" x2="884" y2="98" stroke="#CBD0D8" stroke-width="3" stroke-linecap="round"/>
+
+  <g fill="#2B2B2B">
+    <circle cx="176" cy="98" r="6.5" fill="#9AA1AD" stroke="#FFFFFF" stroke-width="3"/>
+    <text x="170" y="122" font-size="12.5" font-weight="800">Day 0</text>
+    <text x="170" y="139" font-size="11.5" fill="#636872">Door roller begins</text>
+    <text x="170" y="154" font-size="11.5" fill="#636872">to wear quietly</text>
+
+    <circle cx="322" cy="98" r="6.5" fill="#9AA1AD" stroke="#FFFFFF" stroke-width="3"/>
+    <text x="316" y="122" font-size="12.5" font-weight="800">Day 9</text>
+    <text x="316" y="139" font-size="11.5" fill="#636872">Riders feel jolts;</text>
+    <text x="316" y="154" font-size="11.5" fill="#636872">nobody logs it</text>
+
+    <circle cx="468" cy="98" r="6.5" fill="#DC3C3D" stroke="#FFFFFF" stroke-width="3"/>
+    <text x="462" y="122" font-size="12.5" font-weight="800" fill="#C62F30">Day 14</text>
+    <text x="462" y="139" font-size="11.5" fill="#636872">Lift fails; elderly</text>
+    <text x="462" y="154" font-size="11.5" fill="#636872">residents stranded</text>
+
+    <circle cx="614" cy="98" r="6.5" fill="#9AA1AD" stroke="#FFFFFF" stroke-width="3"/>
+    <text x="608" y="122" font-size="12.5" font-weight="800">Day 16</text>
+    <text x="608" y="139" font-size="11.5" fill="#636872">Contractor called;</text>
+    <text x="608" y="154" font-size="11.5" fill="#636872">part ordered</text>
+
+    <circle cx="760" cy="98" r="6.5" fill="#9AA1AD" stroke="#FFFFFF" stroke-width="3"/>
+    <text x="754" y="122" font-size="12.5" font-weight="800">Day 30</text>
+    <text x="754" y="139" font-size="11.5" fill="#636872">Back in service;</text>
+    <text x="754" y="154" font-size="11.5" fill="#636872">fix never verified</text>
+  </g>
+
+  <g filter="url(#tvu-sh)">
+    <rect x="916" y="79" width="244" height="76" rx="12" fill="#FFFFFF" stroke="#E0E3E8"/>
+    <rect x="916" y="79" width="5" height="76" rx="2.5" fill="#757575"/>
+    <text x="938" y="109" font-size="14" font-weight="800" fill="#2B2B2B">✕  ~16 days down</text>
+    <text x="938" y="130" font-size="12" font-weight="500" fill="#636872">JMB pays without proof.</text>
+  </g>
+
+  <!-- Row 2: With U-Lift -->
+  <rect x="24" y="186" width="1152" height="108" rx="14" fill="#FFF9F1" stroke="#FADDC0"/>
+  <text x="44" y="245" font-size="15" font-weight="800" fill="#B84E00">With U-Lift</text>
+  <line x1="168" y1="220" x2="884" y2="220" stroke="url(#tvu-o)" stroke-width="3.2" stroke-linecap="round"/>
+
+  <g fill="#2B2B2B">
+    <circle cx="176" cy="220" r="7" fill="#FF7300" stroke="#FFF9F1" stroke-width="3"/>
+    <text x="170" y="244" font-size="12.5" font-weight="800">Day 0</text>
+    <text x="170" y="261" font-size="11.5" fill="#4D4D4D">Door roller begins</text>
+    <text x="170" y="276" font-size="11.5" fill="#4D4D4D">to wear quietly</text>
+
+    <circle cx="322" cy="220" r="7" fill="#FF7300" stroke="#FFF9F1" stroke-width="3"/>
+    <text x="316" y="244" font-size="12.5" font-weight="800">Day 2</text>
+    <text x="316" y="261" font-size="11.5" fill="#4D4D4D">Pi + riders agree:</text>
+    <text x="316" y="276" font-size="11.5" fill="#4D4D4D">door jolts rising</text>
+
+    <circle cx="468" cy="220" r="7" fill="#FF7300" stroke="#FFF9F1" stroke-width="3"/>
+    <text x="462" y="244" font-size="12.5" font-weight="800">Day 3</text>
+    <text x="462" y="261" font-size="11.5" fill="#4D4D4D">AI forecasts ~10 d;</text>
+    <text x="462" y="276" font-size="11.5" fill="#4D4D4D">2 AM slot approved</text>
+
+    <circle cx="614" cy="220" r="7" fill="#FF7300" stroke="#FFF9F1" stroke-width="3"/>
+    <text x="608" y="244" font-size="12.5" font-weight="800">Day 4</text>
+    <text x="608" y="261" font-size="11.5" fill="#4D4D4D">Fixed overnight;</text>
+    <text x="608" y="276" font-size="11.5" fill="#4D4D4D">residents notified</text>
+
+    <circle cx="760" cy="220" r="7" fill="#087F1C" stroke="#FFF9F1" stroke-width="3"/>
+    <text x="754" y="244" font-size="12.5" font-weight="800" fill="#087F1C">Day 5</text>
+    <text x="754" y="261" font-size="11.5" fill="#4D4D4D">40 rides normal →</text>
+    <text x="754" y="276" font-size="11.5" fill="#4D4D4D">payment released</text>
+  </g>
+
+  <g filter="url(#tvu-sh)">
+    <rect x="916" y="202" width="244" height="76" rx="12" fill="#FFFFFF" stroke="#F8C899"/>
+    <rect x="916" y="202" width="5" height="76" rx="2.5" fill="#087F1C"/>
+    <text x="938" y="232" font-size="14" font-weight="800" fill="#087F1C">✓  0 days down</text>
+    <text x="938" y="253" font-size="12" font-weight="600" fill="#2B2B2B">Repair proven by rides.</text>
+  </g>
+</svg>

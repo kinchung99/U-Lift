@@ -135,7 +135,11 @@
           ${C.gaugeRing(l.grade, l.drift_ratio)}<div class="mt16">${pill(f.p0 ? 'p0' : box && !box.sensor_online ? 'sensor_offline' : gradeStatus(l))}</div>
           <div class="muted small mt8">${l.days_left != null ? `About ${Math.round(l.days_left)} days to the fix-now line` : 'Within normal, no forecast needed'}</div></div>
         <div class="card"><div class="card-head"><h3>${i('chip')} Pi node</h3>${box ? `<span class="pill ${box.sensor_online ? 'pill-good' : 'pill-act'}">${box.sensor_online ? '● Online' : 'Offline'}</span>` : ''}</div>
-          ${box ? `<div class="kv"><span>Last check-in</span><b>${ago != null ? `${ago} s ago` : '—'}</b></div>
+          ${box ? `<div class="hw-banner compact ${box.sensor_online ? '' : 'off'}">
+              <img src="/assets/visuals/ulift-box-studio.jpg" alt="U-Lift Raspberry Pi 5 edge node">
+              <div class="hw-meta"><div><div class="hw-id">${box.id}</div><div class="hw-sub">Raspberry Pi 5 · I²C IMU + Barometer</div></div></div>
+            </div>
+            <div class="kv"><span>Last check-in</span><b>${ago != null ? `${ago} s ago` : '—'}</b></div>
             <div class="kv"><span>Firmware</span><b>${box.fw ?? '—'}</b></div>
             <div class="kv"><span>Board temperature</span><b>${box.temp_c != null ? box.temp_c + ' °C' : '—'}</b></div>
             <div class="kv"><span>Rides waiting to send</span><b>${box.queue_count ?? 0}</b></div>
@@ -267,13 +271,15 @@
   /* ---------- section 6: Safety & 5G ---------- */
   function sec5g() {
     const cards = [
-      ['tower', 'Priority over U Mobile 5G', 'Ride summaries of about 1 KB stream from the moving car. Entrapment alerts take a priority slice, so they arrive in seconds.'],
-      ['shield', 'Listen-only', 'The box never connects to the lift controller or safety circuit. If it fails, the lift works as before. Only the licensed contractor fits it.'],
-      ['lock', 'Private by design', 'No camera and no recordings. Sound becomes loudness numbers on the Pi. Rider mode is opt-in and sends motion summaries only.']
+      ['/assets/visuals/system-ecosystem.jpg', false, 'Priority over U Mobile 5G', 'Ride summaries of about 1 KB stream from the moving car. Entrapment alerts take a priority slice, so they arrive in seconds.'],
+      ['/assets/visuals/elevator-roof-install.jpg', false, 'Listen-only', 'The box never connects to the lift controller or safety circuit. If it fails, the lift works as before. Only the licensed contractor fits it.'],
+      ['/assets/visuals/ulift-box-studio.jpg', true, 'Private by design', 'No camera and no recordings. Sound becomes loudness numbers on the Pi. Rider mode is opt-in and sends motion summaries only.']
     ];
-    $('sec').innerHTML = `<div class="grid grid-3">${cards.map(([ic, t, d]) => `
-      <div class="card"><div style="width:46px;height:46px;border-radius:14px;background:var(--ul-orange-tint);color:var(--ul-orange-text);display:flex;align-items:center;justify-content:center;margin-bottom:16px">${i(ic, 'ic ic-lg')}</div>
-        <h3>${t}</h3><p class="small">${d}</p></div>`).join('')}</div>`;
+    $('sec').innerHTML = `<div class="grid grid-3">${cards.map(([img, dark, t, d]) => `
+      <div class="card safety-card">
+        <div class="sc-media${dark ? ' dark' : ''}"><img src="${img}" alt="${t}"></div>
+        <div class="sc-body"><h3>${t}</h3><p class="small">${d}</p></div>
+      </div>`).join('')}</div>`;
   }
 
   /* ---------- WorkBuddy AI chat ---------- */
