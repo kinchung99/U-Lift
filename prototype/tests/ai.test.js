@@ -158,6 +158,13 @@ async function main() {
   check('SOS pushed live as p0 event', events.some((e) => e.type === 'p0' && e.data.alert_id === sosId && e.data.sos_type === 'trapped' && e.data.phones_in_car === 3 && e.data.has_oku === true), JSON.stringify(types));
   check('enroute pushed live as p0_update', events.some((e) => e.type === 'p0_update' && e.data.alert_id === sosId && e.data.status === 'enroute'));
   check('clear pushed live as p0_resolved', events.some((e) => e.type === 'p0_resolved' && e.data.alert_id === sosId));
+
+  // A real Pi heartbeat is pushed too, so open apps see a box come back online at once.
+  await post('/api/heartbeat', { box_id: 'pi5-ai', lift_id: 'SAMPLE-B-L2', fw: '0.3.0' }, KEY);
+  await post('/api/heartbeat', { box_id: 'studio-ai', lift_id: 'SAMPLE-B-L2', fw: '0.3.0', simulated: true });
+  await new Promise((res) => setTimeout(res, 300));
+  check('real heartbeat pushed live (simulated:false)', events.some((e) => e.type === 'heartbeat' && e.data.box_id === 'pi5-ai' && e.data.simulated === false));
+  check('studio heartbeat pushed live flagged (simulated:true)', events.some((e) => e.type === 'heartbeat' && e.data.box_id === 'studio-ai' && e.data.simulated === true));
   const devAfter = await (await get('/api/lifts/SAMPLE-B-L2', KEY)).json();
   check('device view clears after resolve (grade-based status, open_p0 false)', devAfter.open_p0 === false && devAfter.status !== 'p0');
   ws.close();

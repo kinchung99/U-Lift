@@ -32,6 +32,7 @@ UL.live = (function () {
 
   // 5 s poll tick so pages can re-fetch when WS is not live.
   pollTimer = setInterval(() => { if (state !== 'live') dispatch('tick', { state }); }, 5000);
+  connect();
 
   connect(); // open the WebSocket on page load (it was never started, so pages stayed "5G · Offline")
 
@@ -49,8 +50,8 @@ UL.liveUI = function (root = document) {
   const banner = root.querySelector('[data-offline-banner]');
   UL.live.onState((s) => {
     if (dot) {
-      dot.className = 'live-dot' + (s === 'reconnecting' ? ' reconnecting' : s === 'offline' ? ' offline' : '');
-      dot.textContent = s === 'live' ? 'Live' : s === 'reconnecting' ? 'Reconnecting…' : 'Offline';
+      dot.className = 'live-dot' + (s === 'reconnecting' || s === 'connecting' ? ' reconnecting' : s === 'offline' ? ' offline' : '');
+      dot.textContent = s === 'live' ? 'Live' : s === 'reconnecting' ? 'Reconnecting…' : s === 'connecting' ? 'Connecting…' : 'Offline';
     }
     if (banner) banner.classList.toggle('show', s === 'offline');
   });

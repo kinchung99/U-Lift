@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U-Lift · Hardware Studio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/theme.css">
+</head>
+<body>
+  <div class="banner-offline" data-offline-banner>Offline. Showing the last data we received.</div>
+  <main class="page wide">
+    <div class="content-head"><div><h1>Hardware Studio</h1><div class="sub">Play the Pi on any lift. Every control calls the real backend, and every app reacts live.</div></div>
+      <span class="pill pill-sim">Simulated input, real backend</span></div>
+
+    <div class="studio">
+      <!-- LEFT: the lift, the Pi on its roof, and one-tap scenarios -->
+      <div class="col">
+        <section class="card">
+          <div class="card-head"><div><h3>Virtual lift</h3><div class="sub">Pick the lift the Pi rides on</div></div><span id="lift-status"></span></div>
+          <div class="grid grid-2" style="gap:8px">
+            <label><span class="field-label">Block</span><select class="select" id="block"></select></label>
+            <label><span class="field-label">Lift</span><select class="select" id="liftNo"></select></label>
+          </div>
+          <div class="studio-lift">
+            <div class="elev" id="model"></div>
+            <div>
+              <div class="kv"><span>Grade</span><b id="lift-grade">—</b></div>
+              <div class="kv"><span>Floor</span><b id="lift-floor">—</b></div>
+              <div class="kv"><span>Pi node</span><b id="lift-node">—</b></div>
+              <div class="esp mt8" id="esp"><span class="esp-thumb"><img src="/assets/visuals/esp32-beacon.jpg" alt="ESP32-S3 room beacon"></span><span class="led"></span><span id="esp-txt">Room light</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div><h3>Pi sensors</h3><div class="sub">1.0× is a healthy ride</div></div><span class="pill pill-sim">Simulated</span></div>
+          <div class="ctl"><div><div class="cl">Pi power and 5G</div><div class="cs">Off stops heartbeats. Riders keep checking the lift.</div></div><button class="switch on" id="sw-pi" aria-label="Pi power and 5G"></button></div>
+          <div class="ctl"><div><div class="cl">Rush hour, full car</div><div class="cs">More shake is expected and stays Good.</div></div><button class="switch" id="sw-rush" aria-label="Rush hour"></button></div>
+          <div id="sliders" class="mt8"></div>
+          <button class="btn-primary mt16" style="width:100%;justify-content:center" id="send-ride"></button>
+        </section>
+
+      </div>
+
+      <!-- MIDDLE: the 5G pipe -->
+      <section class="col col-mid">
+        <div class="pipe">
+          <div class="pt">5G data pipe</div>
+          <div class="ps">Lights up as each message passes</div>
+          <div class="msg" id="m-rides"><span class="led"></span><div><div class="mm">Ride summary</div><div class="md">POST /api/rides, about 0.5 KB</div></div></div>
+          <div class="msg" id="m-hb"><span class="led"></span><div><div class="mm">Heartbeat</div><div class="md">Every 10 s, offline after 30 s</div></div></div>
+          <div class="msg" id="m-p0"><span class="led"></span><div><div class="mm">P0 alert</div><div class="md">Entrapment or SOS, priority slice</div></div></div>
+          <div class="msg" id="m-get"><span class="led"></span><div><div class="mm">Screen poll</div><div class="md">Pi screen and room light</div></div></div>
+          <div class="pkt-head"><span>Last packet</span><span class="pill pill-sim" id="pkt-badge">Simulated</span></div>
+          <div class="pkt" id="pkt">Waiting for a message…</div>
+        </div>
+          <section class="card">
+          <div class="card-head"><div><h3>Scenarios</h3><div class="sub">One tap per pitch moment</div></div></div>
+          <div class="presets" id="presets"></div>
+          <div class="studio-note mt16" id="studio-note" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <!-- RIGHT: the three apps reacting -->
+      <section class="col" id="apps"></section>
+    </div>
+  </main>
+
+  <script src="/shared/api.js"></script>
+  <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/twin.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/demo-bar.js"></script>
+  <script src="/shared/nav.js"></script>
+  <script src="/simulator/studio.js"></script>
+</body>
+</html>

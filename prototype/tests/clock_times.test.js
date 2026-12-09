@@ -14,13 +14,12 @@ const { spawnSync } = require('child_process');
 const path = require('path');
 
 const TIMES = ['00:01', '06:00', '12:00', '18:00', '23:59'];
-const EXPECTED = 38;
 
 const ROOT = path.join(__dirname, '..');
 const PRELOAD = path.join(__dirname, 'clock_shift.js');
 const SUITES = [
-  { name: 'npm test', file: path.join(__dirname, 'smoke.js') },
-  { name: 'npm run test:ai', file: path.join(__dirname, 'ai.test.js') }
+  { name: 'npm test', file: path.join(__dirname, 'smoke.js'), expected: 43 },
+  { name: 'npm run test:ai', file: path.join(__dirname, 'ai.test.js'), expected: 40 }
 ];
 
 let failures = 0;
@@ -40,7 +39,7 @@ for (const at of TIMES) {
     const m = /(\d+) passed, (\d+) failed/.exec(out);
     const passed = m ? Number(m[1]) : 0;
     const failed = m ? Number(m[2]) : (res.status === 0 ? 0 : -1);
-    const ok = passed === EXPECTED && failed === 0;
+    const ok = passed === suite.expected && failed === 0;
     if (!ok) failures++;
     summary.push({ at, suite: suite.name, passed, failed, ok });
     console.log(`${ok ? 'ok  ' : 'FAIL'} CLOCK_AT=${at} ${suite.name} -> ${passed} passed, ${failed} failed`);
@@ -52,7 +51,7 @@ for (const at of TIMES) {
 }
 
 console.log('');
-console.log(`${summary.length - failures}/${summary.length} runs at ${EXPECTED}/${EXPECTED}`);
+console.log(`${summary.length - failures}/${summary.length} runs passed all checks`);
 if (failures) {
   console.log(`${failures} run(s) failed`);
   process.exit(1);

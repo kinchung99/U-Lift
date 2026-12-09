@@ -102,7 +102,17 @@ function keyForBoxOnly(req, res, next) {
   return deviceAuth(req, res, next);
 }
 
-app.post('/api/rides', keyForBoxOnly, (req, res) => {
+// Rides: rider phones need no key, and neither does a ride that explicitly declares
+// itself SIMULATED (Hardware Studio / demo replay). Those are stored flagged
+// simulated=1, so they can never pass for real hardware data. Anything else that
+// claims to come from a box must present X-Device-Key.
+function keyForRides(req, res, next) {
+  const b = req.body || {};
+  if (b.source === 'rider' || b.simulated === true) return next();
+  return deviceAuth(req, res, next);
+}
+
+app.post('/api/rides', keyForRides, (req, res) => {
   const errors = validateRide(req.body);
   if (errors.length) return badRequest(res, errors, errors.some((e) => e.includes('required')) ? 400 : 422);
 
@@ -145,13 +155,25 @@ app.post('/api/alerts/p0', keyForBoxOnly, (req, res) => {
   });
 });
 
-app.post('/api/heartbeat', deviceAuth, (req, res) => {
+// Heartbeats: a real box must present X-Device-Key. A heartbeat that explicitly declares
+// itself SIMULATED (Hardware Studio's virtual Pi) is accepted without one and every event
+// it produces is flagged simulated, so it can never pass for a real box.
+function keyUnlessSimulated(req, res, next) {
+  if (req.body && req.body.simulated === true) return next();
+  return deviceAuth(req, res, next);
+}
+
+app.post('/api/heartbeat', keyUnlessSimulated, (req, res) => {
   const b = req.body;
   if (!b.box_id || !b.lift_id) return badRequest(res, ['box_id and lift_id are required']);
+  const simulated = b.simulated === true;
   dbm.ensureLift(b.lift_id);
-  syntheticBoxes.delete(b.box_id); // a real heartbeat claims the box
+  if (!simulated) syntheticBoxes.delete(b.box_id); // a real heartbeat claims the box
   dbm.upsertBox(b);
-  res.json({ online: true, server_time: dbm.now() });
+  // Push it: open apps update the box from "sensor offline" back to online at once,
+  // and the Hardware Studio's 5G pipe lights up for a real Pi.
+  live.broadcast('heartbeat', { box_id: b.box_id, lift_id: b.lift_id, online: true, simulated });
+  res.json({ online: true, simulated, server_time: dbm.now() });
 });
 
 // Compact device view for the Pi screen + ESP32-S3 room light/watch.
@@ -161,6 +183,8 @@ app.get('/api/lifts/:id', deviceAuth, (req, res) => {
   const openP0 = dbm.getOpenP0(lift.id);
   const box = dbm.db.prepare('SELECT * FROM boxes WHERE lift_id = ? ORDER BY last_heartbeat DESC LIMIT 1').get(lift.id);
   const sensorOnline = box ? !!box.sensor_online : null;
+  // Let the Hardware Studio's 5G pipe light up when a real Pi screen / ESP32-S3 polls.
+  live.broadcast('device_poll', { lift_id: lift.id, ua: req.get('User-Agent') || '' });
   res.json({
     id: lift.id, name: lift.name, block: lift.block,
     status: ai.deviceStatus(lift, openP0, sensorOnline, !!box),
@@ -353,7 +377,7 @@ app.post('/api/chat', (req, res) => {
     const { l } = top;
     return res.json({
       reply: `${l.block} ${l.name} needs attention first. Drift is ${l.drift_ratio.toFixed(2)}x ` +
-        `(grade ${l.l.grade})${l.days_left != null ? `, about ${Math.round(l.days_left)} days to fix-now` : ''}. ` +
+        `(grade ${l.grade})${l.days_left != null ? `, about ${Math.round(l.days_left)} days to fix-now` : ''}. ` +
         `It serves ${l.serves_oku} elderly/OKU units. Shall I draft a work order?`,
       actions: [{ type: 'draft_work_order', lift_id: l.id }]
     });
@@ -384,7 +408,10 @@ app.post('/api/chat', (req, res) => {
 function demoWrap(res, fn, events = []) {
   try {
     const out = fn();
-    for (const [type, data] of events) live.broadcast(type, typeof data === 'function' ? data(out) : data);
+    for (const [type, data] of events) {
+      const d = typeof data === 'function' ? data(out) : data;
+      if (d) live.broadcast(type, d); // a builder returns null when there is nothing to announce
+    }
     res.json(out);
   } catch (e) {
     console.error('[demo]', e);
@@ -392,22 +419,36 @@ function demoWrap(res, fn, events = []) {
   }
 }
 
-app.post('/api/demo/ride', (req, res) => demoWrap(res, sim.demoRide, [
-  ['ride', (out) => ({ id: out.ride_id, lift_id: 'SAMPLE-B-L2', source: 'box', simulated: true, grade: out.grade, status: out.status, drift_ratio: out.drift })]
+const bodyLift = (req, fallback = 'SAMPLE-B-L2') => (req.body && req.body.lift_id) || fallback;
+
+// One simulated box ride with caller-supplied sensor multipliers (Hardware Studio "Send Ride").
+app.post('/api/demo/ride', (req, res) => demoWrap(res, () => sim.demoRide(bodyLift(req), (req.body && req.body.mult) || {}, !!(req.body && req.body.busy)), [
+  ['ride', (out) => ({ id: out.ride_id, lift_id: out.lift_id, source: 'box', simulated: true, busy: out.busy, grade: out.grade, status: out.status, drift_ratio: out.drift })]
 ]));
-app.post('/api/demo/rush', (req, res) => demoWrap(res, sim.demoRush));
-app.post('/api/demo/boxoffline', (req, res) => demoWrap(res, sim.demoBoxOffline, [
+// Replays push a summary event so every open screen refreshes, not just the caller.
+app.post('/api/demo/rush', (req, res) => demoWrap(res, sim.demoRush, [
+  ['ride', (out) => ({ id: null, lift_id: out.lift_id, source: 'box', simulated: true, busy: true, rides: out.rides, grade: out.grade, drift_ratio: out.drift_ratio })]
+]));
+app.post('/api/demo/boxoffline', (req, res) => demoWrap(res, () => sim.demoBoxOffline(bodyLift(req)), [
   ['box_offline', (out) => ({ box_id: out.box_id, lift_id: out.lift_id, rider_rides_24h: out.rider_rides_24h })]
 ]));
-app.post('/api/demo/wear', (req, res) => demoWrap(res, sim.demoWear));
+app.post('/api/demo/boxonline', (req, res) => demoWrap(res, () => sim.demoBoxOnline(bodyLift(req))));
+// One synthetic heartbeat from the studio's virtual Pi 5 (10 s cadence while "ON").
+app.post('/api/demo/hb', (req, res) => demoWrap(res, () => sim.demoHb(bodyLift(req), req.body || {}), [
+  ['heartbeat', (out) => ({ box_id: out.box_id, lift_id: out.lift_id, online: true, simulated: true })]
+]));
+app.post('/api/demo/wear', (req, res) => demoWrap(res, () => sim.demoWear(bodyLift(req)), [
+  ['grade', (out) => ({ lift_id: out.lift_id, grade: out.final_grade, days_left: out.days_left })],
+  ['workorder', (out) => (out.work_order ? { id: out.work_order.id, status: out.work_order.status, lift_id: out.lift_id, part: out.work_order.part } : null)]
+]));
 app.post('/api/demo/fakefix', (req, res) => {
   const phase = Number(req.body.phase || req.query.phase || 1);
-  demoWrap(res, () => sim.demoFix(phase), [
+  demoWrap(res, () => sim.demoFix(phase, bodyLift(req)), [
     ['workorder', (out) => out.work_order ? { id: out.work_order, status: phase === 1 ? 'fixed' : 'verified' } : {}],
     ['proof', (out) => out.events && out.events.length ? out.events[out.events.length - 1] : { work_order_id: out.work_order, result: out.result }]
   ]);
 });
-app.post('/api/demo/p0', (req, res) => demoWrap(res, sim.demoP0, [
+app.post('/api/demo/p0', (req, res) => demoWrap(res, () => sim.demoP0(bodyLift(req)), [
   ['p0', (out) => ({
     alert_id: out.alert.id, lift_id: out.alert.lift_id, reason: 'test',
     between_floors: out.alert.between_floors ? JSON.parse(out.alert.between_floors) : null,
@@ -415,7 +456,12 @@ app.post('/api/demo/p0', (req, res) => demoWrap(res, sim.demoP0, [
     own_alarm: !!out.alert.own_alarm, started_at: out.alert.created_at
   })]
 ]));
-app.post('/api/demo/reset', (req, res) => demoWrap(res, sim.reset));
+app.post('/api/demo/reset', (req, res) => {
+  demoWrap(res, sim.reset, [['reset', {}]]);
+  // Re-seed replaced every box row: refresh the synthetic set and release suppressions.
+  for (const id of dbm.db.prepare('SELECT id FROM boxes').all().map((b) => b.id)) syntheticBoxes.add(id);
+  sim.suppressedBoxes.clear();
+});
 
 /* Resolve a P0 (technician "I'm on my way" / resolved). */
 app.post('/api/alerts/p0/:id/resolve', (req, res) => {

@@ -100,6 +100,18 @@ async function main() {
   r = await post('/api/heartbeat', { box_id: 'pi5-demo', lift_id: 'SAMPLE-C-L1', fw: '0.3.0', temp_c: 41, queue_count: 0 }, KEY);
   check('heartbeat with key -> online', r.status === 200 && (await r.json()).online === true);
 
+  // --- Hardware Studio contract: a SIMULATED box ride/heartbeat needs no key, a real one always does ---
+  r = await post('/api/rides', { lift_id: 'SAMPLE-C-L2', source: 'box', msg_id: 'smoke-real-nokey', trip_s: 30 });
+  check('real box ride without key -> 401', r.status === 401, String(r.status));
+  r = await post('/api/rides', { lift_id: 'SAMPLE-C-L2', source: 'box', simulated: true, msg_id: 'smoke-sim-box', trip_s: 30, door_jolt: 0.9, to_floor: 7 });
+  check('simulated box ride without key -> 201', r.status === 201, String(r.status));
+  const simRow = (await (await get('/api/lifts/SAMPLE-C-L2/rides?days=1')).json()).find((x) => x.msg_id === 'smoke-sim-box');
+  check('simulated box ride stored flagged (source box, simulated=1)', simRow && simRow.source === 'box' && simRow.simulated === 1);
+  r = await post('/api/rides', { lift_id: 'SAMPLE-C-L2', source: 'box', simulated: 'false', msg_id: 'smoke-fake-flag', trip_s: 30 });
+  check('simulated:"false" (string) does not bypass the key -> 401', r.status === 401, String(r.status));
+  r = await post('/api/heartbeat', { box_id: 'studio-box', lift_id: 'SAMPLE-C-L2', fw: '0.3.0', simulated: true });
+  check('simulated heartbeat without key -> online', r.status === 200 && (await r.json()).simulated === true);
+
   // --- AI evidence 1: rush hour stays Good (load-adjusted) ---
   const rush = await (await post('/api/demo/rush', {})).json();
   check('50 busy rides stay grade A/B', ['A', 'B'].includes(rush.grade), `grade=${rush.grade}`);

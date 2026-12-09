@@ -102,6 +102,14 @@ def main():
     if mine:
         check('null fields preserved (never coerced to 0)',
               mine[0].get('door_jolt') is None and mine[0].get('door_sound_db') is None)
+    # A box ride WITHOUT the key must be refused — unless it explicitly says simulated:true
+    # (Hardware Studio). Your real Pi never sends that flag, so it always needs the key.
+    s, _ = req('POST', f'{U}/api/rides', None,
+               {'lift_id': LIFT, 'source': 'box', 'msg_id': f'contract-nokey-{int(time.time())}', 'trip_s': 30})
+    check('box ride without key -> 401 (real box data always needs X-Device-Key)', s == 401, f'got {s}')
+    s, _ = req('POST', f'{U}/api/rides', None,
+               {'lift_id': LIFT, 'source': 'box', 'simulated': True, 'msg_id': f'contract-sim-{int(time.time())}', 'trip_s': 30})
+    check('simulated box ride without key -> 201 (flagged SIMULATED)', s == 201, f'got {s}')
 
     # --- mode checks ---
     if args.mode == 'rush':

@@ -145,11 +145,10 @@ UL.mobile = (function () {
   /* ---------- small visual pieces ---------- */
   function gradeSquare(grade, label) {
     return `<div class="flex" style="gap:14px"><span class="grade-big g-${grade}">${grade}</span>
-      <div><div style="font-weight:800;color:var(--ul-ink);font-size:17px">${label}</div>
-      <div class="small muted">1.0× = this lift's normal</div></div></div>`;
+      <div style="font-weight:700;color:var(--ul-ink);font-size:16px;line-height:1.4">${label}</div></div>`;
   }
-  function tiles(items) {
-    return `<div class="grid grid-3" style="gap:8px">${items.map((it) => `<div class="tile"><div class="k">${it.k}</div><div class="v">${it.v}</div></div>`).join('')}</div>`;
+  function tiles(items, cols = 3) {
+    return `<div class="grid grid-${cols}" style="gap:8px">${items.map((it) => `<div class="tile"><div class="k">${it.k}</div><div class="v">${it.v}</div></div>`).join('')}</div>`;
   }
   function stickerHTML(code, name) {
     const url = `${location.origin}/p/${code}`;

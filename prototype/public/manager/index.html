@@ -3,29 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>U-Lift · JMB Ops</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <title>U-Lift · JMB</title>
+  <link rel="icon" href="/assets/ulift-mark.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/shared/theme.css">
 </head>
 <body>
-  <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
+  <div class="banner-offline" data-offline-banner>Offline. Showing the last data we received.</div>
   <div class="shell">
-    <nav class="sidebar" id="sidebar"></nav>
+    <nav class="sidebar" id="sidebar" aria-label="JMB sections"></nav>
     <main class="content" id="content"></main>
   </div>
 
-  <!-- WorkBuddy chat drawer -->
-  <div class="chat-drawer" id="chat">
-    <div class="chat-head"><span class="flex" id="chat-title"></span><button id="chat-close">✕</button></div>
+  <!-- WorkBuddy AI chat drawer -->
+  <aside class="chat-drawer" id="chat" aria-label="WorkBuddy AI">
+    <div class="chat-head"><span class="flex" id="chat-title"></span><button id="chat-close" aria-label="Close">✕</button></div>
     <div class="chips" id="chat-chips"></div>
-    <div class="chat-body" id="chat-body"></div>
-    <div class="chat-input"><input id="chat-text" placeholder="Ask WorkBuddy…"><button class="btn-dark" id="chat-send">Send</button></div>
-  </div>
+    <div class="chat-body" id="chat-body" aria-live="polite"></div>
+    <div class="chat-input"><form class="ask" id="chat-form"><label class="sr-only" for="chat-text">Ask WorkBuddy</label>
+      <input id="chat-text" autocomplete="off" placeholder="Ask about any lift…"><button type="submit" id="chat-send" aria-label="Send"></button></form></div>
+  </aside>
 
   <script src="/shared/api.js"></script>
   <script src="/shared/live.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/charts.js"></script>
+  <script src="/shared/twin.js"></script>
   <script src="/shared/demo-bar.js"></script>
   <script src="/shared/nav.js"></script>
   <script src="/manager/manager.js"></script>
