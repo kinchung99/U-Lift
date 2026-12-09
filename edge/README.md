@@ -93,6 +93,14 @@ The `ulift-server` service uses the same `/etc/ulift.env` as `ulift-box`, so bot
 
 `edge/config.toml` is **git-ignored** — it holds this Pi's own settings (the device address, the kiosk URL, the lift and box ids). Never delete it when you update the code.
 
+There is a script for this: **`edge/deploy_pi.sh`**. It pulls the branch into `~/U-Lift-git`, copies the code into `~/U-Lift-new` (keeping `config.toml`), runs `npm ci`, restarts `ulift-server` and checks that the running files match the clone.
+
+```bash
+bash ~/U-Lift-new/edge/deploy_pi.sh
+```
+
+Or by hand:
+
 ```bash
 cd ~/U-Lift-git && git pull --ff-only origin hardware/pi5-esp32-integration
 # copy the code over, but keep the device's own config.toml

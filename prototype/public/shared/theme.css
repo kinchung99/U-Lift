@@ -169,7 +169,11 @@ table.ul tr:hover td { background: var(--ul-orange-mist); }
 .pill-5g .ic { color: var(--ul-orange); }
 .pill-5g.reconnecting { border-color: var(--ul-watch); }
 .pill-5g.offline { border-color: var(--ul-act); }
-@media (max-width: 900px) { .topnav a.nl span.txt { display: none; } .topnav .brand span { display: none; } }
+/* AI attribution: the U-Lift AI engine was built with CodeBuddy. */
+.pill-ai { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ul-orange); border-radius: var(--ul-radius-pill); padding: 6px 12px;
+  font-size: 12px; font-weight: 800; color: var(--ul-orange); background: #fff; white-space: nowrap; }
+.pill-ai::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ul-orange); }
+@media (max-width: 900px) { .topnav a.nl span.txt { display: none; } .topnav .brand span { display: none; } .pill-ai { display: none; } }
 
 /* ---------- live / offline ---------- */
 .live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ul-body); }

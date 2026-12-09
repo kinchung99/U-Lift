@@ -18,6 +18,7 @@ UL.navUI = function () {
     <span class="brand">U<span>-</span>Lift</span>
     ${links.map((l, idx) => `<a class="nl ${l.match() ? 'active' : ''}" href="${l.href}">${i(l.icon)}<span class="txt">${l.label}</span></a>`).join('')}
     <span class="spacer"></span>
+    <span class="pill-ai" title="The U-Lift AI engine (grades, forecasts, risk) was built with CodeBuddy">AI by CodeBuddy</span>
     <span class="pill-5g" id="ul-5g" title="Live link to the U-Lift backend">${i('signal')}<span id="ul-5g-txt">Live</span></span>
     <button class="btn-dark" id="ul-demo-toggle" style="padding:8px 16px;font-size:13px">${i('play', 'ic ic-sm')} 6-Step Demo</button>`;
   document.body.prepend(bar);
