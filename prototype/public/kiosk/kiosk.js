@@ -90,6 +90,24 @@
     state.offline = true;
   }
 
+  /** Tap a lift tile: switch focus, fetch its data, and render immediately —
+   *  even if a refresh() cycle is already in flight. */
+  async function focusLift(liftId) {
+    state.focus = liftId;
+    state.touchMode = true;
+    state.touchUntil = Date.now() + 45000;
+    // Try the normal refresh path first (it re-fetches everything).
+    if (!busy) { refresh(); return; }
+    // A refresh is already running — fetch just the tapped lift's full data
+    // so the chart and details update without waiting for the cycle to finish.
+    const full = await apiGet(`/api/lifts/${encodeURIComponent(liftId)}/full`);
+    if (full) {
+      state.full = full;
+      if (full.trend) state.trends[liftId] = full.trend;
+      render();
+    }
+  }
+
   let busy = false;
   async function refresh() {
     if (busy) return;
@@ -228,12 +246,7 @@
     $('k-grid').querySelectorAll('.lt').forEach((el) => {
       el.addEventListener('click', () => {
         const liftId = el.getAttribute('data-lift');
-        if (liftId) {
-          state.focus = liftId;
-          state.touchMode = true;
-          state.touchUntil = Date.now() + 45000;
-          refresh();
-        }
+        if (liftId) focusLift(liftId);
       });
     });
   }
