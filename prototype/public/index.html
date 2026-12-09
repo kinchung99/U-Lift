@@ -3,83 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>U-Lift — every ride checks the lift</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <title>U-Lift · Live dashboard</title>
+  <link rel="icon" href="/assets/ulift-mark.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/shared/theme.css">
 </head>
 <body>
-  <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
+  <main class="page wide">
+    <div class="banner-offline" data-offline-banner>Offline. Showing the last data we received.</div>
+    <div class="p0-banner" id="p0"></div>
 
-  <div class="page">
-    <!-- Split Dark ULTRA hero -->
-    <section class="hero-ultra mb16">
-      <div class="hl">
-        <span class="tag orange mb16" style="align-self:flex-start">AI NXT 2026 · Challenge 04 · Predictive maintenance with AI + 5G</span>
-        <h1>Every ride <span class="o">checks</span> the lift.<br>Every repair <span class="o">proves</span> itself.</h1>
-        <p>A Raspberry Pi box on the lift car, plus riders' phones, sends every ride over U Mobile 5G to an AI
-           that spots a failing lift days early — books the fix, then proves the repair worked.</p>
-        <div class="metrics">
-          <div class="metric"><div class="mv" id="m-p0"><span class="mono">&lt; 2s</span></div><div class="mk">P0 entrapment alert to technician</div></div>
-          <div class="metric"><div class="mv" id="m-proof"><span class="mono">100%</span></div><div class="mk">Repairs verified before payment</div></div>
-          <div class="metric"><div class="mv"><span class="mono">3</span></div><div class="mk">Languages on the QR passport + SOS</div></div>
+    <header class="dash-head">
+      <div>
+        <h1 id="estate">PPR Sample Heights</h1>
+        <div class="sub">Live health of every lift, sensed by a Raspberry Pi on each car and sent over U Mobile 5G</div>
+      </div>
+      <div class="flex"><span class="live-dot" data-live></span><span class="muted small" id="updated"></span></div>
+    </header>
+
+    <section class="stat-strip" id="stats" aria-label="Estate summary"></section>
+
+    <div class="dash">
+      <section class="twin c-8" id="twin" aria-label="Digital twin"></section>
+
+      <aside class="card copilot c-4 r-2" id="copilot" aria-label="AI copilot">
+        <div class="card-head">
+          <div><h3>AI copilot</h3><div class="sub">What to fix first, and why</div></div>
+          <span class="ai-badge" id="ai-badge"></span>
         </div>
-        <div class="flex" style="flex-wrap:wrap">
-          <button class="btn-primary" id="start-demo" style="background:var(--ul-orange);color:var(--ul-black)">Start 6-Step Demo</button>
-          <a class="btn-secondary" href="/manager/" style="background:transparent;color:#fff">Open JMB Ops</a>
+        <div id="insights"></div>
+        <div class="divider"></div>
+        <div class="chat-thread" id="thread" aria-live="polite"></div>
+        <div class="suggest" id="suggest"></div>
+        <form class="ask" id="ask"><label class="sr-only" for="ask-in">Ask the AI</label>
+          <input id="ask-in" autocomplete="off" placeholder="Ask about any lift…"><button type="submit" aria-label="Send" id="ask-btn"></button></form>
+      </aside>
+
+      <section class="card c-4" id="elevator-card" aria-label="Selected lift model"></section>
+      <section class="card c-4" id="sensors-card" aria-label="Live sensors"></section>
+
+      <section class="card c-12" id="nodes-card" aria-label="Edge nodes">
+        <div class="card-head">
+          <div><h3>Edge nodes</h3><div class="sub">One Raspberry Pi per lift. Each runs the ride check and the entrapment alarm on the device, even with no signal.</div></div>
+          <span class="pill pill-neutral" id="nodes-count"></span>
         </div>
-      </div>
-      <div class="hr">
-        <div class="hw-card">
-          <div class="small" style="color:#a8a8a8;font-weight:700;letter-spacing:.1em;text-transform:uppercase">U-Lift Box · on the car roof</div>
-          <div class="hwv" id="hw-visual"></div>
-          <div id="hw-parts"></div>
-        </div>
-        <div class="float-bar" id="float-bar"></div>
-      </div>
-    </section>
+        <div class="edge-wrap"><div class="netmap" id="netmap"></div><div class="node-detail" id="node-detail"></div></div>
+      </section>
 
-    <!-- Category tabs -->
-    <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="apps">Apps &amp; Live Demo</button>
-      <button class="tab" data-tab="how">How It Works</button>
-      <button class="tab" data-tab="hardware">U-Lift Hardware Box</button>
+      <section class="card c-8" id="forecast-card" aria-label="Wear forecast"></section>
+      <section class="card c-4" id="feed-card" aria-label="Live activity">
+        <div class="card-head"><div><h3>Live activity</h3><div class="sub">Events as they reach the cloud</div></div></div>
+        <div class="feed" id="feed"></div>
+      </section>
     </div>
 
-    <!-- Tab 1: launchers + storyboard -->
-    <div id="tab-apps">
-      <div class="grid grid-3 mb16" id="launchers"></div>
-      <div class="between mb8"><h2>6-step pitch storyboard</h2><span class="muted small">Every step labelled REAL or SIMULATED</span></div>
-      <div class="grid grid-3" id="story"></div>
-    </div>
-
-    <!-- Tab 2: how it works -->
-    <div id="tab-how" style="display:none">
-      <div class="subtabs">
-        <button class="subtab active" data-v="arch">System flow · Sense »» Send »» Think »» Act</button>
-        <button class="subtab" data-v="compare">Today vs with U-Lift</button>
-      </div>
-      <div class="card"><img class="img-diagram" id="how-img" src="/assets/system-architecture.svg" alt="System architecture" style="border:none"></div>
-    </div>
-
-    <!-- Tab 3: hardware -->
-    <div id="tab-hardware" style="display:none">
-      <div class="subtabs">
-        <button class="subtab active" data-v="box">Inside the box</button>
-        <button class="subtab" data-v="placement">Where it goes</button>
-        <button class="subsubtab subtab" data-v="wiring">Wiring</button>
-      </div>
-      <div class="card"><img class="img-diagram" id="hw-img" src="/assets/ulift-box.svg" alt="U-Lift Box" style="border:none"></div>
-    </div>
-
-    <div class="divider"></div>
-    <p class="muted small">Hackathon prototype for AI NXT 2026. Not an official U Mobile product. Chart data and screens marked "simulated" or "sample" are made up for the demo.</p>
-  </div>
+    <p class="foot-note">Hackathon prototype for AI NXT 2026. Not an official U Mobile product. Trend history and anything marked simulated is made up for the demo.</p>
+  </main>
 
   <script src="/shared/api.js"></script>
   <script src="/shared/live.js"></script>
   <script src="/shared/icons.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/shared/twin.js"></script>
   <script src="/shared/demo-bar.js"></script>
   <script src="/shared/nav.js"></script>
-  <script src="/overview.js"></script>
+  <script src="/dashboard.js"></script>
 </body>
 </html>

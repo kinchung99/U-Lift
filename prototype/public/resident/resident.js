@@ -42,18 +42,18 @@
     const mine = state.lifts.filter((l) => l.block === 'B');
     $('tab-home').innerHTML = `
       ${sosBar(liftCtx(state.lifts.find((l) => l.id === state.liftId) || { id: state.liftId, lift_code: state.liftCode, block: 'B', name: 'Lift 2' }))}
-      <div class="card-highlight mt16"><div class="between"><div><div style="font-weight:800;color:var(--ul-ink)">${i('check', 'ic ic-sm')} ${t('rider_checked')}</div>
-          <div class="small">${state.riderOn ? t('rider_on') : t('rider_desc')}</div></div><button class="switch ${state.riderOn ? 'on' : ''}" onclick="UL.res.toggleRider()"></button></div>
-        <div class="flex mt16" style="gap:8px"><button class="btn-primary" style="flex:1;font-size:15px;padding:10px" onclick="UL.res.checkRide(this)">${t('check_ride')}</button>
-          <button class="btn-secondary" style="flex:1;font-size:13px;padding:10px" onclick="UL.mobile.openModal('report-modal')">${i('report', 'ic ic-sm')} ${t('report_issue')}</button></div>
+      <div class="card mt16"><div class="between" style="gap:14px"><div><b class="ink">${t('rider_mode')}</b>
+          <div class="small muted">${state.riderOn ? t('rider_on') : t('rider_desc')}</div></div><button class="switch ${state.riderOn ? 'on' : ''}" aria-pressed="${state.riderOn}" aria-label="${t('rider_mode')}" onclick="UL.res.toggleRider()"></button></div>
+        <div class="flex mt16" style="gap:8px"><button class="btn-primary" style="flex:1;justify-content:center;font-size:14px;padding:10px" onclick="UL.res.checkRide(this)">${t('check_ride')}</button>
+          <button class="btn-secondary" style="flex:1;justify-content:center;font-size:13px;padding:10px" onclick="UL.mobile.openModal('report-modal')">${i('report', 'ic ic-sm')} ${t('report_issue')}</button></div>
         <div id="ride-status"></div></div>
-      <div class="between mt16 mb8"><h3>${t('lift_list')}</h3><span class="muted small">${t('home_block')}: B</span></div>
+      <div class="between mt24 mb8"><h3>${t('lift_list')}</h3><span class="muted small">${t('home_block')}: B</span></div>
       ${mine.map((l) => `<div class="row" style="cursor:pointer" onclick="UL.res.openLift('${l.id}','${l.lift_code}')"><span class="grade-letter g-${l.grade}">${l.grade}</span>
         <div style="flex:1"><b style="color:var(--ul-ink)">Block ${l.block} ${l.name}</b><div class="small muted">${t(COND[l.status] || 'cond_good')}</div></div>${i('chevron')}</div>`).join('')}
-      <div class="card mt16"><h3>${i('activity')} ${t('recent_rides')}</h3>
-        <div class="between" style="padding:6px 0;border-bottom:1px solid var(--ul-line)"><span class="small">${t('comfort')}</span><b style="color:var(--ul-ink)">${comfort()}</b></div>
-        <div class="between" style="padding:6px 0;border-bottom:1px solid var(--ul-line)"><span class="small">${t('trips_week')}</span><b style="color:var(--ul-ink)">${state.weekRides}</b></div>
-        <div class="between" style="padding:6px 0"><span class="small">${t('last_repair')}</span><b style="color:var(--ul-ink)">${d.last_repair ? '✓ ' + t('verified_note') : t('not_verified')}</b></div></div>`;
+      <div class="card mt16"><h3 class="mb8">${t('recent_rides')}</h3>
+        <div class="kv"><span>${t('comfort')}</span><b>${comfort()}</b></div>
+        <div class="kv"><span>${t('trips_week')}</span><b>${state.weekRides}</b></div>
+        <div class="kv"><span>${t('last_repair')}</span><b>${d.last_repair ? '✓ ' + t('verified_note').split(' — ')[0] : t('not_verified')}</b></div></div>`;
   }
 
   /* ---------- QR & SOS (passport view inside the app) ---------- */
@@ -62,11 +62,11 @@
     const me = state.lifts.find((l) => l.id === state.liftId) || {};
     $('tab-qr').innerHTML = `
       ${sosBar(liftCtx({ ...me, lift_code: state.liftCode }))}
-      <div class="card mt16"><div class="between mb8"><h3>${i('qr')} Lift Passport · ${state.liftCode}</h3><span class="pill ${d.open_p0 ? 'pill-p0' : 'pill-orange'}">${d.open_p0 ? 'P0' : 'EN · BM · 中文'}</span></div>
+      <div class="card mt16"><div class="between mb16"><h3>${t('passport_title')}</h3>${d.open_p0 ? '<span class="pill pill-p0">P0</span>' : `<span class="tag">${state.liftCode}</span>`}</div>
         ${UL.mobile.gradeSquare(d.grade, t(COND[d.status] || 'cond_good'))}
         <div class="mt16">${UL.mobile.tiles([{ k: t('comfort'), v: comfort() }, { k: t('checked_tile'), v: `${d.rider_rides_24h} / 24 h` }, { k: t('last_repair_tile'), v: d.last_repair ? '✓ ' + t('verified_note').split(' — ')[0] : '—' }])}</div></div>
       ${d.fix_booked ? `<div class="card-highlight mt16"><h3>${i('calendar', 'ic ic-sm')} ${t('fix_booked')}</h3><div style="font-weight:800;color:var(--ul-ink)">${d.fix_booked.slot}</div>
-        <div class="small">${d.fix_booked.part} · ${t('fix_desc')}</div></div>` : ''}
+        <div class="small">${t('fix_desc')}</div></div>` : ''}
       <div class="grid grid-2 mt16" style="gap:8px"><button class="btn-secondary" onclick="UL.mobile.openModal('voice-modal')">${i('mic', 'ic ic-sm')} ${t('voice_report')}</button>
         <button class="btn-ghost" onclick="UL.mobile.openModal('report-modal')">${i('report', 'ic ic-sm')} ${t('report_title')}</button></div>
       <div class="card mt16"><h3>${i('bell')} ${t('notices_title')}</h3><div id="qr-notices"></div></div>`;
@@ -75,7 +75,7 @@
 
   /* ---------- Block Chat ---------- */
   async function chat() {
-    $('tab-chat').innerHTML = `<div class="card"><h3>${i('chat')} ${t('chat_title')} · B</h3>
+    $('tab-chat').innerHTML = `<div class="card"><h3 class="mb8">${t('chat_title')}</h3>
       <div id="chat-feed"><p class="muted small">${t('notices_empty')}</p></div>
       <div class="divider"></div><button class="btn-primary" style="width:100%;font-size:15px;padding:11px" onclick="UL.res.help()">${i('heart', 'ic ic-sm')} ${t('chat_help')}</button>
       <div id="help-status" class="mt8"></div></div>`;
@@ -85,7 +85,7 @@
   /* ---------- Me ---------- */
   function me() {
     $('tab-me').innerHTML = `
-      <div class="card"><div class="flex">${i('users', 'ic ic-lg')}<div><div style="font-weight:800;color:var(--ul-ink)">${t('home_block')} · B</div><div class="small muted">PPR Sample Heights</div></div></div></div>
+      <div class="card"><div class="flex">${i('users', 'ic ic-lg')}<div><div style="font-weight:800;color:var(--ul-ink)">${t('home_block')}: B</div><div class="small muted">PPR Sample Heights</div></div></div></div>
       <div class="card mt16"><h3>${i('heart')} ${t('oku_title')}</h3><p class="small">${t('oku_desc')}</p></div>
       <div class="card mt16"><h3>${i('phone')} ${t('rider_how')}</h3>
         ${[['activity', 'rider_how_1'], ['lock', 'rider_how_2'], ['chip', 'rider_how_3']].map(([ic, k]) => `<div class="row">${i(ic)}<span class="small">${t(k)}</span></div>`).join('')}</div>
@@ -96,8 +96,8 @@
     try {
       const data = (await UL.api.get('/api/notices?block=B')).data;
       const el = $(elId); if (!el) return;
-      el.innerHTML = data.length ? data.map((n) => `<div class="bubble"><div class="who">JMB · WorkBuddy</div>${n[`body_${UL.i18n.lang}`] || n.body_en}</div>`).join('')
-        : (elId === 'chat-feed' ? `<div class="bubble"><div class="who">JMB · WorkBuddy</div>${t('notices_empty')}</div>` : `<p class="muted small">${t('notices_empty')}</p>`);
+      el.innerHTML = data.length ? data.map((n) => `<div class="bubble"><div class="who">JMB</div>${n[`body_${UL.i18n.lang}`] || n.body_en}</div>`).join('')
+        : (elId === 'chat-feed' ? `<div class="bubble"><div class="who">JMB</div>${t('notices_empty')}</div>` : `<p class="muted small">${t('notices_empty')}</p>`);
     } catch {}
   }
 
@@ -105,7 +105,7 @@
     tabbar();
     if (UL.i18n.lang === 'en') $('lang-chips').style.display = '';
     $('lang-chips').innerHTML = UL.i18n.chips();
-    $('sticker').innerHTML = UL.mobile.stickerHTML(state.liftCode, 'Block B · Lift 2');
+    $('sticker').innerHTML = UL.mobile.stickerHTML(state.liftCode, 'Block B Lift 2');
     ({ home, qr, chat, me })[state.tab]();
     document.querySelector('[data-t="app_title"]').textContent = 'U-Lift · ' + t('tab_' + state.tab);
   }
@@ -120,7 +120,7 @@
           shake_rms: 0.028 + Math.random() * 0.008, from_floor: 0, to_floor: 5 + Math.floor(Math.random() * 8) });
         $('ride-status').innerHTML = `<div class="pill pill-good mt8">${i('check', 'ic ic-sm')} ${t('rider_thanks')}</div>`;
         load();
-      } catch { $('ride-status').textContent = 'Network error — saved for later.'; }
+      } catch { $('ride-status').innerHTML = '<div class="small muted mt8">No signal. Your ride is saved and will send later.</div>'; }
       btn.disabled = false;
     },
     openLift(id, code) { state.liftId = id; state.liftCode = code; UL.mobile.sos.liftId = id; state.tab = 'qr'; load(); },

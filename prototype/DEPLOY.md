@@ -74,11 +74,13 @@ python3 edge/fake_box.py --url http://<PUBLIC_IP>:8080 --key <ULIFT_DEVICE_KEY> 
 
 | Who | URL | Notes |
 |---|---|---|
-| Judges | `http://<PUBLIC_IP>:8080/` | Overview; no login; test in a private window |
+| Judges | `http://<PUBLIC_IP>:8080/` | Live dashboard (digital twin, sensors, Pi nodes, AI copilot); no login; test in a private window |
+| How it works | `http://<PUBLIC_IP>:8080/about/` | Pitch overview, 6-step demo story, diagrams |
 | JMB demo | `http://<PUBLIC_IP>:8080/manager/` | |
 | Technician demo | `http://<PUBLIC_IP>:8080/tech/` | |
 | Resident demo | `http://<PUBLIC_IP>:8080/resident/` | |
 | Lift Passport QR | `http://<PUBLIC_IP>:8080/p/LB-0212` | public, no login, EN/BM/中文 |
+| Hardware Studio | `http://<PUBLIC_IP>:8080/simulator/` | play the Pi on any lift; simulated input, real backend |
 | Hardware (Pi 5, ESP32-S3) | base URL `http://<PUBLIC_IP>:8080` + `X-Device-Key: <ULIFT_DEVICE_KEY>` | see `prototype/server/hardware-notes.md` for the 4 endpoints |
 
 Notes:

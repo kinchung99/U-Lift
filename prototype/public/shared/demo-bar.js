@@ -6,27 +6,27 @@ window.UL = window.UL || {};
 UL.demoBar = (function () {
   const i = (n) => UL.icon(n, 'ic ic-sm');
   const STEPS = [
-    { n: 1, mode: 'REAL', title: 'Live ride', script: 'Ride the lift with the U-Lift Box — the fingerprint appears in ~2 s.',
+    { n: 1, mode: 'REAL', title: 'Live ride', script: 'Ride the lift with the Pi on the roof. The ride shows up in about 2 s.',
       action: 'Simulate ride', run: () => UL.api.post('/api/demo/ride'),
-      listen: 'ride', verify: (d) => `Ride received · grade ${d.grade} · ${d.simulated ? 'SIMULATED' : 'REAL'}` },
-    { n: 2, mode: 'SIM', title: '8 AM rush replay', script: '50 crowded morning rides — stays ✓ Good (load-adjusted).',
+      listen: 'ride', verify: (d) => `Ride received, grade ${d.grade} (${d.simulated ? 'simulated' : 'real'})` },
+    { n: 2, mode: 'SIM', title: '8 AM rush replay', script: '50 crowded morning rides. The grade stays Good.',
       action: 'Play rush replay', run: () => UL.api.post('/api/demo/rush'),
-      verify: (d) => d.stayed_good ? '✓ Stayed Good — no false alarm' : `grade ${d.grade}` },
-    { n: 3, mode: 'REAL', title: 'Box goes silent', script: 'Unplug the box — "Sensor offline — lift OK per rider rides".',
+      verify: (d) => d.stayed_good ? '✓ Stayed Good, no false alarm' : `Grade ${d.grade}` },
+    { n: 3, mode: 'REAL', title: 'Pi goes silent', script: 'Unplug the Pi. Rider phones keep checking the lift.',
       action: 'Simulate box offline', run: () => UL.api.post('/api/demo/boxoffline'),
-      listen: 'box_offline', verify: (d) => `Sensor offline — lift OK per ${d.rider_rides_24h} rider rides` },
-    { n: 4, mode: 'SIM', title: '10 days of wear', script: 'Door-roller wear replay: ▲ Watch → ● Act now, WO drafted.',
+      listen: 'box_offline', verify: (d) => `Sensor offline. ${d.rider_rides_24h} rider checks say the lift is fine` },
+    { n: 4, mode: 'SIM', title: '10 days of wear', script: 'Door rollers wear out. Watch, then Act now, and a work order is drafted.',
       action: 'Play wear replay', run: () => UL.api.post('/api/demo/wear'),
-      verify: (d) => `Grade path: ${d.grades.join(' → ')} · ${d.work_order ? d.work_order.id + ' drafted' : 'no WO'}` },
-    { n: 5, mode: 'SIM', title: 'Fake fix vs real fix', script: '“Fixed” but readings stay high → Held. Real fix → Verified.',
+      verify: (d) => `Grades ${d.grades.join(' → ')}${d.work_order ? `, ${d.work_order.id} drafted` : ''}` },
+    { n: 5, mode: 'SIM', title: 'Fake fix', script: 'Marked fixed, but the rides still read high. Payment is held.',
       action: 'Run fake fix (5a)', run: () => UL.api.post('/api/demo/fakefix', { phase: 1 }),
-      verify: (d) => d.result === 'held' ? 'Held — sign-off withheld' : JSON.stringify(d) },
-    { n: 5, mode: 'SIM', title: 'Real fix', script: 'After the real repair, readings return to normal.',
+      verify: (d) => d.result === 'held' ? 'Held, payment withheld' : JSON.stringify(d) },
+    { n: 5, mode: 'SIM', title: 'Real fix', script: 'After the real repair, the rides read normal again.',
       action: 'Run real fix (5b)', run: () => UL.api.post('/api/demo/fakefix', { phase: 2 }),
-      verify: (d) => d.result === 'verified' ? '✓ Verified — payment released' : JSON.stringify(d) },
-    { n: 6, mode: 'REAL', title: 'P0 entrapment', script: 'Hold TEST 3 s on the box (or hold it still between floors).',
+      verify: (d) => d.result === 'verified' ? '✓ Verified, payment released' : JSON.stringify(d) },
+    { n: 6, mode: 'REAL', title: 'P0 entrapment', script: 'Hold TEST for 3 s on the Pi, or stop the car between floors.',
       action: 'Simulate P0', run: () => UL.api.post('/api/demo/p0'),
-      listen: 'p0', verify: (d) => `P0 on ${d.lift_id} · between floors ${(d.between_floors || []).join(' and ')} · <2 s to screens` }
+      listen: 'p0', verify: (d) => `P0 on ${d.lift_id}, between floors ${(d.between_floors || []).join(' and ')}. On every screen in under 2 s` }
   ];
 
   let idx = 0, bar, stepEl, statusEl, statusTimer;
@@ -34,29 +34,31 @@ UL.demoBar = (function () {
   function render() {
     const s = STEPS[idx];
     stepEl.innerHTML = `
-      <span class="tag orange">Step ${Math.ceil(s.n)} / 6</span>
-      <span class="pill ${s.mode === 'REAL' ? 'pill-real' : 'pill-sim'}">${s.mode === 'REAL' ? 'REAL' : 'SIMULATED'}</span>
+      <span class="step-n">${s.n}</span>
       <span class="step-title">${s.title}</span>
-      <span style="color:#aaa;font-size:13px">${s.script}</span>
-      <button class="btn-step" id="db-run">${s.action}</button>
-      <button class="btn-nav" id="db-prev" ${idx === 0 ? 'disabled' : ''}>◀</button>
-      <button class="btn-nav" id="db-next" ${idx === STEPS.length - 1 ? 'disabled' : ''}>▶</button>
-      <span class="dots">${STEPS.map((_, k) => `<span class="dotd${k === idx ? ' on' : ''}"></span>`).join('')}</span>
-      <button class="btn-reset" id="db-reset">${i('refresh')} Reset demo</button>`;
-    statusEl.innerHTML = '<span class="status">Waiting…</span>';
+      <span class="pill ${s.mode === 'REAL' ? 'pill-real' : 'pill-sim'}">${s.mode === 'REAL' ? 'Real' : 'Simulated'}</span>
+      <span class="step-script">${s.script}</span>
+      <button class="btn-step" id="db-run">${i('play')} ${s.action}</button>
+      <span class="step-nav">
+        <button class="btn-nav prev" id="db-prev" aria-label="Previous step" ${idx === 0 ? 'disabled' : ''}>${i('chevron')}</button>
+        <span class="dots">${STEPS.map((_, k) => `<span class="dotd${k === idx ? ' on' : ''}"></span>`).join('')}</span>
+        <button class="btn-nav" id="db-next" aria-label="Next step" ${idx === STEPS.length - 1 ? 'disabled' : ''}>${i('chevron')}</button>
+      </span>
+      <button class="btn-reset" id="db-reset">${i('refresh')} Reset</button>`;
+    statusEl.innerHTML = '<span class="status">Ready</span>';
     stepEl.querySelector('#db-run').onclick = run;
     stepEl.querySelector('#db-prev').onclick = () => { idx = Math.max(0, idx - 1); render(); };
     stepEl.querySelector('#db-next').onclick = () => { idx = Math.min(STEPS.length - 1, idx + 1); render(); };
     stepEl.querySelector('#db-reset').onclick = async () => {
       await UL.api.post('/api/demo/reset');
-      setStatus('Demo reset — clean slate', true);
+      setStatus('Demo reset to the starting state', true);
     };
   }
 
   function setStatus(html, ok) {
     statusEl.innerHTML = `<span class="status">${ok ? `<span class="ok">${html}</span>` : html}</span>`;
     clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => { statusEl.innerHTML = '<span class="status">Waiting…</span>'; }, 12000);
+    statusTimer = setTimeout(() => { statusEl.innerHTML = '<span class="status">Ready</span>'; }, 12000);
   }
 
   async function run() {

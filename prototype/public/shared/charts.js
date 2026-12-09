@@ -54,7 +54,7 @@ UL.charts = (function () {
 
   /** 5 horizontal orange bars vs the 1.0× normal line. items: [{label, ratio|null}] */
   function fingerprintBars(items, { width = 420, rowH = 34, maxRatio = 2.0 } = {}) {
-    const padL = 96, refX = padL + (width - padL - 16) * (1.0 / maxRatio);
+    const padL = 96, span = width - padL - 56, refX = padL + span * (1.0 / maxRatio);
     let rows = '';
     items.forEach((it, k) => {
       const y = k * rowH;
@@ -63,7 +63,7 @@ UL.charts = (function () {
           <text x="${padL}" y="${y + 18}" font-size="12" fill="${MUTED}">— not measured on this box</text>`;
         return;
       }
-      const barW = Math.min(it.ratio / maxRatio, 1) * (width - padL - 16);
+      const barW = Math.min(it.ratio / maxRatio, 1) * span;
       const over = it.ratio >= 1.3;
       rows += `<text x="0" y="${y + 18}" font-size="12" fill="${INK}" font-weight="600">${it.label}</text>
         <rect x="${padL}" y="${y + 6}" width="${Math.max(barW, 2)}" height="14" rx="7" fill="${over ? ACT : O}"/>

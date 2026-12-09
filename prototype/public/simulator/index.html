@@ -4,66 +4,74 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>U-Lift · Hardware Studio</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/shared/theme.css">
 </head>
 <body>
-  <div class="banner-offline" data-offline-banner>OFFLINE — showing last synced data (cached)</div>
-  <div class="page">
-    <div class="content-head"><div><h1>Hardware Studio</h1><div class="sub">Hardware Input »» 5G Data Pipe »» 3 Apps Reacting Live — every control calls the real backend</div></div>
-      <span class="pill pill-sim" id="link-pill">SIMULATED controls · REAL endpoints</span></div>
+  <div class="banner-offline" data-offline-banner>Offline. Showing the last data we received.</div>
+  <main class="page wide">
+    <div class="content-head"><div><h1>Hardware Studio</h1><div class="sub">Play the Pi on any lift. Every control calls the real backend, and every app reacts live.</div></div>
+      <span class="pill pill-sim">Simulated input, real backend</span></div>
 
     <div class="studio">
-      <!-- LEFT: virtual lift + Pi 5 controller -->
-      <section class="card">
-        <h3 id="ctl-title"></h3>
-        <div class="grid grid-2 mb8" style="gap:8px">
-          <div><div class="small" style="font-weight:700;margin-bottom:4px">Block</div><select class="select" id="block"></select></div>
-          <div><div class="small" style="font-weight:700;margin-bottom:4px">Lift</div><select class="select" id="liftNo"></select></div>
-        </div>
-        <div class="flex mb8" style="gap:8px"><span id="lift-grade"></span><span class="pill pill-neutral" id="lift-floor">Floor —</span><span class="pill pill-neutral" id="lift-status" style="margin-left:auto"></span></div>
-        <div class="mini-shaft mb8"><div class="mroof"></div><div class="mcable" id="cable"></div>
-          <div class="mcar" id="car" style="top:60px"><span class="pibox">Pi 5 · 5G</span><div class="door"></div><span class="grade-letter" id="car-grade" style="width:26px;height:26px;font-size:13px">A</span></div></div>
-        <div class="esp" id="esp"><span class="led"></span><span id="esp-txt">ESP32-S3 room light</span></div>
+      <!-- LEFT: the lift, the Pi on its roof, and one-tap scenarios -->
+      <div class="col">
+        <section class="card">
+          <div class="card-head"><div><h3>Virtual lift</h3><div class="sub">Pick the lift the Pi rides on</div></div><span id="lift-status"></span></div>
+          <div class="grid grid-2" style="gap:8px">
+            <label><span class="field-label">Block</span><select class="select" id="block"></select></label>
+            <label><span class="field-label">Lift</span><select class="select" id="liftNo"></select></label>
+          </div>
+          <div class="studio-lift">
+            <div class="elev" id="model"></div>
+            <div>
+              <div class="kv"><span>Grade</span><b id="lift-grade">—</b></div>
+              <div class="kv"><span>Floor</span><b id="lift-floor">—</b></div>
+              <div class="kv"><span>Pi node</span><b id="lift-node">—</b></div>
+              <div class="esp mt8" id="esp"><span class="led"></span><span id="esp-txt">Room light</span></div>
+            </div>
+          </div>
+        </section>
 
-        <div class="divider"></div>
-        <div class="ctl"><div><div class="cl">Pi 5 Box Power / 5G Link</div><div class="cs">OFF stops heartbeats → "sensor offline, lift OK via riders"</div></div><button class="switch on" id="sw-pi"></button></div>
-        <div class="ctl"><div><div class="cl">8 AM Rush Hour / Full Car</div><div class="cs">Rides send busy: true — higher shake stays ✓ Good (load-adjusted)</div></div><button class="switch" id="sw-rush"></button></div>
+        <section class="card">
+          <div class="card-head"><div><h3>Pi sensors</h3><div class="sub">1.0× is a healthy ride</div></div><span class="pill pill-sim">Simulated</span></div>
+          <div class="ctl"><div><div class="cl">Pi power and 5G</div><div class="cs">Off stops heartbeats. Riders keep checking the lift.</div></div><button class="switch on" id="sw-pi" aria-label="Pi power and 5G"></button></div>
+          <div class="ctl"><div><div class="cl">Rush hour, full car</div><div class="cs">More shake is expected and stays Good.</div></div><button class="switch" id="sw-rush" aria-label="Rush hour"></button></div>
+          <div id="sliders" class="mt8"></div>
+          <button class="btn-primary mt16" style="width:100%;justify-content:center" id="send-ride"></button>
+        </section>
 
-        <div class="divider"></div>
-        <div class="between mb8"><span class="small" style="font-weight:700">Sensor sliders</span><span class="tag">SIMULATED</span></div>
-        <div id="sliders"></div>
+      </div>
 
-        <button class="btn-primary mt16" style="width:100%" id="send-ride"></button>
-        <div class="small muted mt8" id="send-note"></div>
-        <div class="divider"></div>
-        <div class="small mb8" style="font-weight:700">6-step pitch presets</div>
-        <div class="flex" style="flex-wrap:wrap;gap:6px" id="presets"></div>
-      </section>
-
-      <!-- MIDDLE: live 5G pipe -->
-      <section class="col-mid">
+      <!-- MIDDLE: the 5G pipe -->
+      <section class="col col-mid">
         <div class="pipe">
-          <div class="pt">5G Data Pipe</div>
-          <div class="chev">»»</div>
-          <div class="msg" id="m-rides"><span class="led"></span><div><div class="mm">POST /api/rides</div><div class="md">~0.5 KB ride summary</div></div></div>
-          <div class="msg" id="m-hb"><span class="led"></span><div><div class="mm">POST /api/heartbeat</div><div class="md">every 10 s · offline after 30 s</div></div></div>
-          <div class="msg" id="m-p0"><span class="led"></span><div><div class="mm">POST /api/alerts/p0</div><div class="md">entrapment / QR SOS · priority</div></div></div>
-          <div class="msg" id="m-get"><span class="led"></span><div><div class="mm">GET /api/lifts/{id}</div><div class="md">Pi screen · ESP32-S3 poll</div></div></div>
-          <div class="pkt-head"><span class="small" style="color:#aaa;font-weight:700">Live packet</span><span class="pill pill-sim" id="pkt-badge">SIMULATED</span></div>
+          <div class="pt">5G data pipe</div>
+          <div class="ps">Lights up as each message passes</div>
+          <div class="msg" id="m-rides"><span class="led"></span><div><div class="mm">Ride summary</div><div class="md">POST /api/rides, about 0.5 KB</div></div></div>
+          <div class="msg" id="m-hb"><span class="led"></span><div><div class="mm">Heartbeat</div><div class="md">Every 10 s, offline after 30 s</div></div></div>
+          <div class="msg" id="m-p0"><span class="led"></span><div><div class="mm">P0 alert</div><div class="md">Entrapment or SOS, priority slice</div></div></div>
+          <div class="msg" id="m-get"><span class="led"></span><div><div class="mm">Screen poll</div><div class="md">Pi screen and room light</div></div></div>
+          <div class="pkt-head"><span>Last packet</span><span class="pill pill-sim" id="pkt-badge">Simulated</span></div>
           <div class="pkt" id="pkt">Waiting for a message…</div>
         </div>
+          <section class="card">
+          <div class="card-head"><div><h3>Scenarios</h3><div class="sub">One tap per pitch moment</div></div></div>
+          <div class="presets" id="presets"></div>
+          <div class="studio-note mt16" id="studio-note" aria-live="polite"></div>
+        </section>
       </section>
 
-      <!-- RIGHT: 3 apps reacting live -->
-      <section class="grid" style="gap:14px;align-content:start" id="apps"></section>
+      <!-- RIGHT: the three apps reacting -->
+      <section class="col" id="apps"></section>
     </div>
-  </div>
+  </main>
 
   <script src="/shared/api.js"></script>
   <script src="/shared/live.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/charts.js"></script>
+  <script src="/shared/twin.js"></script>
   <script src="/shared/i18n.js"></script>
   <script src="/shared/demo-bar.js"></script>
   <script src="/shared/nav.js"></script>

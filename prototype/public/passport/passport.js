@@ -25,24 +25,23 @@
     $('lang-chips').innerHTML = UL.i18n.chips();
     $('p5g').innerHTML = `${i('signal', 'ic ic-sm')} 5G`;
     if (!d) { $('view').innerHTML = '<div class="card">Loading…</div>'; return; }
+    const liftName = `Block ${d.block} ${d.name.split(' · ').pop()}`;
     const ctx = `{liftId:'${state.lift ? state.lift.id : 'SAMPLE-B-L2'}',code:'${code}',name:'${d.name}',block:'${d.block}'}`;
     $('view').innerHTML = `
       <button class="sos-bar" onclick="UL.mobile.openSos(${ctx})">${i('sos')}<span><div class="tt">${t('sos_bar_title')}</div><div class="ss">${t('sos_bar_sub')}</div></span><span class="chev">${i('chevron')}</span></button>
-      <div class="card mt16"><div class="between mb8"><h3>${i('qr')} ${d.name} · ${code}</h3><span class="pill ${d.open_p0 ? 'pill-p0' : 'pill-orange'}">${d.open_p0 ? 'P0 ACTIVE' : 'EN · BM · 中文'}</span></div>
+      <div class="card mt16"><div class="between mb16"><h3>${liftName}</h3>${d.open_p0 ? '<span class="pill pill-p0">P0 active</span>' : `<span class="tag">${code}</span>`}</div>
         ${UL.mobile.gradeSquare(d.grade, t(COND[d.status] || 'cond_good'))}
-        <div class="mt16">${UL.mobile.tiles([{ k: t('rides_checked').split(' ')[0] === 'rides' ? 'Rides (24 h)' : t('rides_checked'), v: d.rider_rides_24h },
-          { k: t('checked_tile'), v: d.rider_rides_24h > 0 ? '✓' : '—' }, { k: t('last_repair_tile'), v: d.last_repair ? '✓' : '—' }])}</div>
-        <div class="muted small mt8">${d.rider_rides_24h} ${t('rides_checked')}${d.last_repair ? ` · ${t('verified_note')}` : ''}</div></div>
+        <div class="mt16">${UL.mobile.tiles([{ k: t('checked_tile'), v: `${d.rider_rides_24h} / 24 h` }, { k: t('last_repair_tile'), v: d.last_repair ? '✓' : '—' }], 2)}</div>
+        ${d.last_repair ? `<div class="small mt8 good-text">${t('verified_note')}</div>` : ''}</div>
       ${d.fix_booked ? `<div class="card-highlight mt16"><h3>${i('calendar', 'ic ic-sm')} ${t('fix_booked')}</h3><div style="font-weight:800;color:var(--ul-ink)">${d.fix_booked.slot}</div>
-        <div class="small">${d.fix_booked.part} · ${t('fix_desc')}</div></div>` : ''}
+        <div class="small">${t('fix_desc')}</div></div>` : ''}
       <div class="grid grid-2 mt16" style="gap:8px"><button class="btn-secondary" onclick="UL.mobile.openModal('voice-modal')">${i('mic', 'ic ic-sm')} ${t('voice_report')}</button>
         <button class="btn-ghost" onclick="UL.mobile.openModal('report-modal')">${i('report', 'ic ic-sm')} ${t('report_title')}</button></div>
       <div class="card mt16"><h3>${i('bell')} ${t('notices_title')}</h3><div id="notices"></div></div>
-      <div class="card-highlight mt16"><div class="small" style="font-weight:700">${i('sos', 'ic ic-sm')} ${t('stuck_alarm')}</div></div>
       <p class="muted small mt16" style="text-align:center">${t('disclaimer')}</p>`;
-    $('sticker').innerHTML = UL.mobile.stickerHTML(code, d.name);
+    $('sticker').innerHTML = UL.mobile.stickerHTML(code, liftName);
     UL.api.get(`/api/notices?block=${d.block}`).then(({ data }) => {
-      $('notices').innerHTML = data.length ? data.map((n) => `<div class="bubble"><div class="who">JMB · WorkBuddy</div>${n[`body_${UL.i18n.lang}`] || n.body_en}</div>`).join('') : `<p class="muted small">${t('notices_empty')}</p>`;
+      $('notices').innerHTML = data.length ? data.map((n) => `<div class="bubble"><div class="who">JMB</div>${n[`body_${UL.i18n.lang}`] || n.body_en}</div>`).join('') : `<p class="muted small">${t('notices_empty')}</p>`;
     }).catch(() => {});
   }
 

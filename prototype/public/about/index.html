@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U-Lift · How it works</title>
+  <link rel="icon" href="/assets/ulift-mark.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/theme.css">
+</head>
+<body>
+  <main class="page">
+    <section class="hero-ultra">
+      <div>
+        <h1>Every ride checks the lift. <span class="o">Every repair proves itself.</span></h1>
+        <p>A Raspberry Pi on each lift car and riders' phones send every ride over U Mobile 5G. The AI spots a failing lift days early, books the fix, then checks the repair worked.</p>
+        <div class="cta">
+          <a class="btn-primary" href="/" style="background:var(--ul-orange);color:var(--ul-black)">Open the live dashboard</a>
+          <button class="btn-secondary" id="start-demo">Run the 6-step demo</button>
+        </div>
+      </div>
+      <div class="facts">
+        <div class="fact"><b>8 breakdowns</b><span>in one month at one PPR block (The Star, 2025)</span></div>
+        <div class="fact"><b>&lt; 2 s</b><span>from a stuck car to the technician's phone</span></div>
+        <div class="fact"><b>100%</b><span>of paid repairs checked against real rides</span></div>
+      </div>
+    </section>
+
+    <div class="section-title"><h2>How it works</h2></div>
+    <section class="flow4" id="flow"></section>
+
+    <div class="section-title"><h2>Three apps, one lift record</h2><p>Each person sees only what they need to act on</p></div>
+    <section class="grid grid-3" id="launchers"></section>
+
+    <div class="section-title"><h2>The demo, step by step</h2><p>Steps marked Real run on the actual hardware</p></div>
+    <section class="grid grid-2" id="story"></section>
+
+    <div class="section-title"><h2>Diagrams</h2></div>
+    <div class="subtabs" id="diagram-tabs" role="tablist">
+      <button class="subtab active" data-src="/assets/system-architecture.svg">System</button>
+      <button class="subtab" data-src="/assets/ulift-box.svg">Inside the box</button>
+      <button class="subtab" data-src="/assets/placement.svg">Where it goes</button>
+      <button class="subtab" data-src="/assets/wiring.svg">Wiring</button>
+      <button class="subtab" data-src="/assets/today-vs-ulift.svg">Today vs U-Lift</button>
+    </div>
+    <div class="card" style="padding:14px"><img class="img-diagram" id="diagram" src="/assets/system-architecture.svg" alt="U-Lift system diagram"></div>
+
+    <p class="foot-note">Hackathon prototype for AI NXT 2026. Not an official U Mobile product. U-Lift is a monitoring aid, not a certified lift safety device: it never connects to the lift controller or safety circuit.</p>
+  </main>
+
+  <script src="/shared/api.js"></script>
+  <script src="/shared/live.js"></script>
+  <script src="/shared/icons.js"></script>
+  <script src="/shared/demo-bar.js"></script>
+  <script src="/shared/nav.js"></script>
+  <script>
+  (function () {
+    UL.navUI();
+    const i = (n, c = 'ic') => UL.icon(n, c);
+    const $ = (id) => document.getElementById(id);
+    $('flow').innerHTML = [
+      ['Sense', 'The Pi on the car roof records motion, pressure and sound on every ride. Riders can add readings from their phones.', 'chip', 'In the lift'],
+      ['Send', 'Each ride becomes a 1 KB summary. Emergency alerts go first on a priority slice.', 'tower', 'U Mobile 5G'],
+      ['Think', 'The AI learns each lift\'s own normal, names the part that is drifting and forecasts the days left.', 'sparkle', 'Pi and cloud'],
+      ['Act', 'The technician approves the fix for the quietest hour. Residents get notices in their language.', 'wrench', 'Phones and dashboard']
+    ].map(([t, d, ic, where], k) => `<div class="st"><div class="n">${k + 1}</div><h3>${t}</h3><p>${d}</p><div class="where">${i(ic)}${where}</div></div>`).join('');
+
+    $('launchers').innerHTML = [
+      ['/manager/', 'ops', 'JMB manager', 'Every lift on one page, repairs with proof, and an AI that explains why.', 'Open JMB view'],
+      ['/tech/', 'wrench', 'Technician', 'Job cards, sensor signals, the AI repair plan and the P0 rescue screen.', 'Open technician app'],
+      ['/resident/', 'qr', 'Residents', 'Lift status in EN, BM and 中文, a QR passport and a one-tap SOS.', 'Open resident app']
+    ].map(([href, ic, t, d, cta]) => `<a class="launcher" href="${href}"><span class="l-ic">${i(ic, 'ic ic-lg')}</span><div><h3>${t}</h3><p>${d}</p></div><span class="go">${cta} ›</span></a>`).join('');
+
+    $('story').innerHTML = [
+      ['REAL', 'Live ride', 'Ride the venue lift with the box. The ride appears on the dashboard in about 2 s.'],
+      ['SIM', '8 AM rush', '50 crowded rides stay Good. The AI compares them with the rush-hour normal.'],
+      ['REAL', 'Box goes silent', 'Unplug the box. Rider phones show the lift is fine, so it reads "sensor offline".'],
+      ['SIM', '10 days of wear', 'Door-roller wear moves the lift from Watch to Act now, and the AI drafts the work order.'],
+      ['SIM', 'Fake fix, then real fix', 'Readings stay high after a fake fix, so payment is held. The real fix is verified.'],
+      ['REAL', 'Entrapment alert', 'Hold the box still between floors. The technician gets a P0 alert in under 2 s.']
+    ].map(([mode, t, d], k) => `<div class="story"><span class="num">${k + 1}</span><div><h4>${t}</h4><p>${d}</p></div><span class="pill ${mode === 'REAL' ? 'pill-real' : 'pill-sim'}">${mode === 'REAL' ? 'Real' : 'Simulated'}</span></div>`).join('');
+
+    $('diagram-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.subtab'); if (!b) return;
+      document.querySelectorAll('#diagram-tabs .subtab').forEach((x) => x.classList.toggle('active', x === b));
+      $('diagram').src = b.dataset.src; $('diagram').alt = b.textContent + ' diagram';
+    });
+    $('start-demo').onclick = () => { UL.demoBar.open(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  })();
+  </script>
+</body>
+</html>
