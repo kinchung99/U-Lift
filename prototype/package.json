@@ -10,7 +10,9 @@
     "start:local": "node --env-file=.env server/index.js",
     "seed": "node server/seed.js",
     "test": "node tests/smoke.js",
-    "test:ai": "node tests/ai.test.js"
+    "test:ai": "node tests/ai.test.js",
+    "test:live_sim": "node tests/live_sim.test.js",
+    "test:times": "node tests/clock_times.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

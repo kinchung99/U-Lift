@@ -8,10 +8,11 @@ const { WebSocketServer } = require('ws');
 
 let wss = null;
 
-function init(httpServer) {
+function init(httpServer, opts = {}) {
+  const version = opts.serverStartTime || new Date().toISOString();
   wss = new WebSocketServer({ server: httpServer, path: '/ws' });
   wss.on('connection', (socket) => {
-    socket.send(JSON.stringify({ type: 'hello', data: { server_time: new Date().toISOString() } }));
+    socket.send(JSON.stringify({ type: 'hello', data: { server_time: new Date().toISOString(), server_version: version } }));
   });
   return wss;
 }

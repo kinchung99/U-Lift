@@ -87,15 +87,45 @@ function demoBoxOffline() {
   return { box_id: DEMO_BOX_ID, lift_id: 'SAMPLE-B-L2', rider_rides_24h: riderRides };
 }
 
-/* ---- step 4: 10 days of door-roller wear, compressed — ▲ Watch → ● Act now ---- */
+/* ---- step 4: 10 days of door-roller wear, compressed — ▲ Watch → ● Act now ----
+ *
+ * dailyDrift() groups rides by their UTC date (time.slice(0,10)) and takes the
+ * median of that day's rides against the lift's baseline. So the wear rides have
+ * to DOMINATE each UTC date, or the seeded rides of that date pull the median
+ * back down and the lift never reaches grade D.  Two rules make this robust:
+ *
+ *   1. WEAR_RIDES_PER_DAY (16) wear rides per UTC date.  The seed puts 10–14
+ *      rides on an ordinary date, so 16 outnumbers them; the median of the day
+ *      is then a wear ride and the daily ratio reflects the wear level.
+ *   2. The last (most worn) date is today's UTC date, and its rides are spread
+ *      between 00:00 UTC today and now — never in the future, so the demo works
+ *      at 00:01 as well as at 23:59 UTC.
+ */
+const WEAR_DAYS = 10;
+const WEAR_RIDES_PER_DAY = 16;
+
 function demoWear() {
   const liftId = 'SAMPLE-B-L2';
   const grades = [];
-  // Push door_jolt from its current ~1.5x past the 2.0x fix-now line.
-  for (let day = 0; day < 10; day++) {
+  const nowMs = Date.now();
+  // Today's UTC date at 00:00, stepping back one day per step.
+  const todayStart = new Date(nowMs);
+  todayStart.setUTCHours(0, 0, 0, 0);
+
+  for (let day = 0; day < WEAR_DAYS; day++) {
     const mult = 1.5 + day * 0.09;
-    for (let i = 0; i < 4; i++) {
-      insertRide({ ...simRide(liftId, { door_jolt: mult, door_sound_db: mult * 0.95 }), time: new Date(Date.now() - (10 - day) * 3 * 3600e3 + i * 600e3).toISOString() });
+    const dayStartMs = todayStart.getTime() - (WEAR_DAYS - 1 - day) * 24 * 3600e3;
+    const isToday = day === WEAR_DAYS - 1;
+    // Today: spread the rides from 00:00 UTC to now, never after now.
+    // Earlier days: spread them over that whole day.
+    const from = dayStartMs;
+    const to = isToday ? nowMs : dayStartMs + 24 * 3600e3 - 1;
+    const span = Math.max(1, to - from);
+
+    for (let i = 0; i < WEAR_RIDES_PER_DAY; i++) {
+      const t = from + Math.round((span * i) / WEAR_RIDES_PER_DAY);
+      insertRide({ ...simRide(liftId, { door_jolt: mult, door_sound_db: mult * 0.95 }),
+        time: new Date(Math.min(t, nowMs)).toISOString() });
     }
     const r = ai.processRide(liftId);
     grades.push(r.grade);
@@ -151,6 +181,6 @@ function reset() {
 }
 
 module.exports = {
-  suppressedBoxes, createNotice,
+  suppressedBoxes, createNotice, simRide,
   demoRide, demoRush, demoBoxOffline, demoWear, demoFix, demoP0, reset
 };
