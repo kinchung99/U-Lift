@@ -79,7 +79,7 @@ function demoRush() {
   }
   const result = ai.processRide(liftId);
   const ok = ['A', 'B'].includes(result.grade);
-  return { rides: 50, grade: result.grade, load_adjusted: true, stayed_good: ok };
+  return { lift_id: liftId, rides: 50, grade: result.grade, drift_ratio: result.drift, load_adjusted: true, stayed_good: ok };
 }
 
 /* ---- step 3: box goes silent / comes back (any lift) ---- */

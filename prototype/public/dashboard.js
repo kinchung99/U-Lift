@@ -114,7 +114,7 @@
     const list = out.slice(0, 3);
     $('ai-badge').innerHTML = `${i('sparkle', 'ic ic-sm')} ${list.length ? `${list.length} to review` : 'All clear'}`;
     $('insights').innerHTML = list.length ? list.map((x, k) => `
-      <div class="insight ${k === 0 ? 'top' : ''}">
+      <div class="insight ${k === 0 ? 'top' : ''}" data-tone="${x.tone}" data-lift="${x.l.id}">
         <div class="i-head"><span class="grade-letter md g-${x.l.grade}">${x.tone === 'p0' ? '!' : x.l.grade}</span>
           <div><b>${nameOf(x.l)}</b><div class="muted">${x.tone === 'p0' ? 'Emergency' : x.tone === 'info' ? 'Sensor check' : x.tone === 'act' ? 'Act now' : 'Watch'}</div></div></div>
         <p>${x.text}</p>
@@ -275,7 +275,7 @@
     const dl = f.forecast_days_left;
     $('forecast-card').innerHTML = `
       <div class="card-head"><div><h3>Wear forecast</h3><div class="sub">${nameOf(f.lift)}: the worst signal each day, against its own normal</div></div>
-        <div class="flex wrap" style="gap:6px"><span class="tag">Drift ${f.lift.drift_ratio.toFixed(2)}×</span>${dl != null ? `<span class="pill pill-orange">Fix-now in ~${Math.max(0, Math.round(dl))} days</span>` : '<span class="pill pill-good">Within normal</span>'}</div></div>
+        <div class="flex wrap" style="gap:6px"><span class="tag">Drift ${f.lift.drift_ratio.toFixed(2)}×</span>${dl == null ? '<span class="pill pill-good">Within normal</span>' : dl < 1 ? '<span class="pill pill-act">At the fix-now line</span>' : `<span class="pill pill-orange">Fix-now in ~${Math.round(dl)} days</span>`}</div></div>
       ${C.trend(f.trend, { forecastDays: dl, width: 920, height: 250 })}`;
   }
 
@@ -319,7 +319,8 @@
 
   UL.live.on('ride', (d) => {
     T.pulse($('twin-svg'), d.lift_id); T.ping($('netmap'), d.lift_id);
-    addEvent(`ride${d.lift_id}${d.source}`, d.source === 'box' ? 'orange' : '', 'elevator',
+    if (d.rides > 1) addEvent(`rush${d.lift_id}${Date.now()}`, 'orange', 'users', `<b>${d.rides}</b> rush-hour rides from <b>${short(d.lift_id)}</b>, still grade ${d.grade} <span class="muted">(sim)</span>`);
+    else addEvent(`ride${d.lift_id}${d.source}`, d.source === 'box' ? 'orange' : '', 'elevator',
       `<b>${short(d.lift_id)}</b> ride checked by ${d.source === 'box' ? 'its Pi node' : 'a rider phone'}, grade ${d.grade}${d.simulated ? ' <span class="muted">(sim)</span>' : ''}`);
     schedule();
   });
@@ -339,5 +340,7 @@
   UL.live.on('tick', schedule);
   document.addEventListener('demo-step', schedule);
 
+  // Hook for the guided demo: focus a lift before pointing at what changed.
+  UL.dash = { select, refresh };
   refresh();
 })();

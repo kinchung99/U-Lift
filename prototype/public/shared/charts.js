@@ -78,7 +78,7 @@ UL.charts = (function () {
 
   function beforeAfter(before, after, { width = 420, height = 150 } = {}) {
     const max = 2.0, padL = 90;
-    const bw = (v) => (Math.min(v, max) / max) * (width - padL - 20);
+    const bw = (v) => (Math.min(v, max) / max) * (width - padL - 64); // room for the value label
     const row = (label, v, y, color) => `
       <text x="0" y="${y + 20}" font-size="13" fill="${INK}" font-weight="700">${label}</text>
       <rect x="${padL}" y="${y + 6}" width="${bw(v)}" height="20" rx="10" fill="${color}"/>
@@ -87,7 +87,7 @@ UL.charts = (function () {
       ${row('Before', before, 12, ACT)}
       ${row('After', after, 60, after <= 1.15 ? GOOD : ACT)}
       <line x1="${padL + bw(1)}" y1="4" x2="${padL + bw(1)}" y2="${height - 30}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="5 4"/>
-      <text x="0" y="${height - 8}" font-size="11" fill="${MUTED}">1 = this lift's normal · Verified needs under 1.15×</text>
+      <text x="0" y="${height - 8}" font-size="11" fill="${MUTED}">1.0× is this lift's normal. Verified needs under 1.15×.</text>
     </svg>`;
   }
 

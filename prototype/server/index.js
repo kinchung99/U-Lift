@@ -396,7 +396,10 @@ app.post('/api/chat', (req, res) => {
 function demoWrap(res, fn, events = []) {
   try {
     const out = fn();
-    for (const [type, data] of events) live.broadcast(type, typeof data === 'function' ? data(out) : data);
+    for (const [type, data] of events) {
+      const d = typeof data === 'function' ? data(out) : data;
+      if (d) live.broadcast(type, d); // a builder returns null when there is nothing to announce
+    }
     res.json(out);
   } catch (e) {
     console.error('[demo]', e);
@@ -410,7 +413,10 @@ const bodyLift = (req, fallback = 'SAMPLE-B-L2') => (req.body && req.body.lift_i
 app.post('/api/demo/ride', (req, res) => demoWrap(res, () => sim.demoRide(bodyLift(req), (req.body && req.body.mult) || {}, !!(req.body && req.body.busy)), [
   ['ride', (out) => ({ id: out.ride_id, lift_id: out.lift_id, source: 'box', simulated: true, busy: out.busy, grade: out.grade, status: out.status, drift_ratio: out.drift })]
 ]));
-app.post('/api/demo/rush', (req, res) => demoWrap(res, sim.demoRush));
+// Replays push a summary event so every open screen refreshes, not just the caller.
+app.post('/api/demo/rush', (req, res) => demoWrap(res, sim.demoRush, [
+  ['ride', (out) => ({ id: null, lift_id: out.lift_id, source: 'box', simulated: true, busy: true, rides: out.rides, grade: out.grade, drift_ratio: out.drift_ratio })]
+]));
 app.post('/api/demo/boxoffline', (req, res) => demoWrap(res, () => sim.demoBoxOffline(bodyLift(req)), [
   ['box_offline', (out) => ({ box_id: out.box_id, lift_id: out.lift_id, rider_rides_24h: out.rider_rides_24h })]
 ]));
@@ -419,7 +425,10 @@ app.post('/api/demo/boxonline', (req, res) => demoWrap(res, () => sim.demoBoxOnl
 app.post('/api/demo/hb', (req, res) => demoWrap(res, () => sim.demoHb(bodyLift(req), req.body || {}), [
   ['heartbeat', (out) => ({ box_id: out.box_id, lift_id: out.lift_id, online: true, simulated: true })]
 ]));
-app.post('/api/demo/wear', (req, res) => demoWrap(res, () => sim.demoWear(bodyLift(req))));
+app.post('/api/demo/wear', (req, res) => demoWrap(res, () => sim.demoWear(bodyLift(req)), [
+  ['grade', (out) => ({ lift_id: out.lift_id, grade: out.final_grade, days_left: out.days_left })],
+  ['workorder', (out) => (out.work_order ? { id: out.work_order.id, status: out.work_order.status, lift_id: out.lift_id, part: out.work_order.part } : null)]
+]));
 app.post('/api/demo/fakefix', (req, res) => {
   const phase = Number(req.body.phase || req.query.phase || 1);
   demoWrap(res, () => sim.demoFix(phase, bodyLift(req)), [

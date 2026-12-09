@@ -155,13 +155,13 @@ UL.tech = (function () {
   function vProof() {
     const w = wo(), p = w && w.proof;
     const verdict = !p ? 'none' : p.result;
-    const banner = verdict === 'verified' ? `<div class="card-highlight mb24" style="background:var(--ul-good-soft);border-color:#BFE6C6"><div class="flex">${i('check', 'ic ic-lg')}<div><b class="ink">Verified. Safe to release payment.</b><div class="small">Readings back under 1.15× after ${p.rides_checked} rides.</div></div></div></div>`
-      : verdict === 'held' ? `<div class="card-highlight mb24" style="background:var(--ul-act-soft);border-color:#F4C7C7"><div class="flex" style="color:var(--ul-act-text)">${i('alert', 'ic ic-lg')}<div><b>Held. Payment withheld.</b><div class="small" style="color:var(--ul-body)">Readings still ${p.after_ratio.toFixed(2)}× after ${p.rides_checked} rides. The contractor must re-check.</div></div></div></div>`
-      : `<div class="card-highlight mb24"><div class="flex">${i('clock', 'ic ic-lg')}<div><b class="ink">${verdict === 'pending' ? `Checking: ${p.rides_checked} of 40 rides` : 'No proof yet'}</b><div class="small">Mark the job fixed, then the AI checks the next 40 rides.</div></div></div></div>`;
+    const banner = verdict === 'verified' ? `<div id="proof-banner" class="card-highlight mb24" style="background:var(--ul-good-soft);border-color:#BFE6C6"><div class="flex">${i('check', 'ic ic-lg')}<div><b class="ink">Verified. Safe to release payment.</b><div class="small">Readings back under 1.15× after ${p.rides_checked} rides.</div></div></div></div>`
+      : verdict === 'held' ? `<div id="proof-banner" class="card-highlight mb24" style="background:var(--ul-act-soft);border-color:#F4C7C7"><div class="flex" style="color:var(--ul-act-text)">${i('alert', 'ic ic-lg')}<div><b>Held. Payment withheld.</b><div class="small" style="color:var(--ul-body)">Readings still ${p.after_ratio.toFixed(2)}× after ${p.rides_checked} rides. The contractor must re-check.</div></div></div></div>`
+      : `<div id="proof-banner" class="card-highlight mb24"><div class="flex">${i('clock', 'ic ic-lg')}<div><b class="ink">${verdict === 'pending' ? `Checking: ${p.rides_checked} of 40 rides` : 'No proof yet'}</b><div class="small">Mark the job fixed, then the AI checks the next 40 rides.</div></div></div></div>`;
     $('view').innerHTML = `${banner}
-      <div class="grid grid-2"><div class="card"><div class="card-head"><h3>Before and after</h3>${w ? `<span class="tag">${w.id}</span>` : ''}</div>
+      <div class="grid grid-2"><div class="card" id="proof-chart"><div class="card-head"><h3>Before and after</h3>${w ? `<span class="tag">${w.id}</span>` : ''}</div>
         ${p && p.before_ratio != null ? C.beforeAfter(p.before_ratio, p.after_ratio ?? p.before_ratio) : '<p class="muted small">The chart appears once the job is marked fixed and rides come in.</p>'}</div>
-      <div class="card"><div class="card-head"><h3>JMB payment</h3>${w ? woPill(w.status) : ''}</div>
+      <div class="card" id="proof-pay"><div class="card-head"><h3>JMB payment</h3>${w ? woPill(w.status) : ''}</div>
         <div style="font-size:32px;font-weight:800;color:var(--ul-ink)">${verdict === 'verified' ? 'Released' : verdict === 'held' ? 'Held' : 'Pending'}</div>
         <p class="small mt8">The JMB pays only for repairs the rides prove.</p>
         <div class="flex wrap mt16" style="gap:8px">
@@ -234,6 +234,11 @@ UL.tech = (function () {
   UL.live.on('grade', schedule); UL.live.on('workorder', schedule); UL.live.on('proof', schedule);
   UL.live.on('heartbeat', schedule); // box back online shows at once
   document.addEventListener('demo-step', schedule);
+  UL.live.on('reset', () => { hideP0(); schedule(); });
+  window.addEventListener('hashchange', () => {
+    const v = location.hash.slice(1);
+    if (VIEWS.some((x) => x[0] === v) && v !== state.view) { state.view = v; render(); }
+  });
 
   load().then(render);
   return api;
