@@ -125,7 +125,7 @@ Pi — everything matches PI_PREP_REPORT.md:
 
 **Evidence files:** none new this session (read-only checks only).
 
-**Credits used:** _(Khaled fills this in)_
+**Credits used:** included in Session 3's 222.05 credits (S1 was a read-only check within the same Dec 9 conversation; the first logged agent execution was at 08:18 for S3).
 
 **Next step:** Session 2 — start the server on the laptop (`cd prototype && npm ci && npm run start:local`), verify `http://localhost:8080/kiosk/` opens, then test from the Pi that it can reach `http://172.20.10.6:8080/` (confirming the network path before copying U-Lift and running `setup_pi.sh`). Ask Khaled before copying anything to the Pi or running `setup_pi.sh`.
 
@@ -191,7 +191,7 @@ Network (Pi → laptop):
 
 **Evidence files:** none new this session.
 
-**Credits used:** _(Khaled fills this in)_
+**Credits used:** included in Session 3's 222.05 credits (S2 was server start + network test within the same Dec 9 conversation).
 
 **Next step:** Session 3 — copy U-Lift to the Pi, run `edge/setup_pi.sh` with `ULIFT_ASSUME_YES=1`, set `edge/config.toml` (`api_base`, `source = "replay"`, `kiosk_url`), then reboot. Ask Khaled before doing any of this.
 
@@ -306,7 +306,7 @@ Step 6 — start box and verify:
 
 **Evidence files:** none new this session (journal and API output recorded in this entry).
 
-**Credits used:** _(Khaled fills this in)_
+**Credits used:** 222.05 (agent execution b93bbec0, 122 steps, 12.2M input tokens).
 
 **Next step:** Reboot the Pi (`sudo reboot`) so I2C, groups and kiosk autostart take effect. After reboot, check that the kiosk page opens full screen on the Pi's display showing SIMULATED DATA, Live, the Pi lift tile, and new SIM rides (checkpoint C0). Then test P0: `curl -X POST http://127.0.0.1:8081/test-p0` on the Pi. Ask Khaled before rebooting.
 
@@ -366,7 +366,7 @@ Step 6 — start box and verify:
 
 **Evidence files:** `U-Lift/docs/kiosk-v2-plan.md` (the plan itself).
 
-**Credits used:** _(Khaled fills this in)_
+**Credits used:** 51.03 (agent execution 8a6b482b, 29 steps, 1.8M input tokens).
 
 **Next step:** Wait for Khaled's OK on the plan. If approved, build it in Session 6 (server first: live_sim.js + new endpoints + tests; then frontend: kiosk v2 rewrite). Ask before changing any code on the Pi.
 
@@ -491,7 +491,7 @@ On the Pi (after Khaled's OK to reboot):
 - `C:\ULift\evidence\S6_pi_screen_after_reboot.png` - the Pi's screen after the second reboot, proving the kiosk opens by itself
 - `C:\ULift\PR_DESCRIPTION.md` - the "Built with CodeBuddy on 9 Dec" section
 
-**Credits used:** _(Khaled fills this in)_
+**Credits used:** 191.43 (agent execution 79585742: 164.49 credits, 117 steps + agent execution b6b29e3d: 26.94 credits, 24 steps).
 
 **Next step:** Wait for Khaled's OK, then commit in four parts: (1) `prototype: live simulator, kiosk endpoints and an all-hours wear demo (built with CodeBuddy)` - the server files, the tests and `package.json`; (2) `kiosk: v2 live building view and touch details (built with CodeBuddy)` - `public/kiosk` and `docs/kiosk-v2-plan.md`; (3) `edge: start the kiosk on labwc desktops (built with CodeBuddy)` - `edge/setup_pi.sh`, `edge/README.md` and `edge/screen_kiosk.sh`; (4) `docs: CodeBuddy log for the Pi kiosk sessions` - `CODEBUDDY_LOG.md`. Then check the server shows no open P0 and take the demo from there.
 
@@ -666,7 +666,15 @@ c6dfba5 docs: CodeBuddy log, session 7
 - **The Pi pulls from GitHub, it is not a copy of it.** `~/U-Lift-git` is a clone of this repo, and `~/U-Lift-new` is the running copy. `bash ~/U-Lift-git/edge/deploy_pi.sh` pulls the branch, copies the code, reinstalls, restarts and then checksums the running files against the clone.
 - The device's own `edge/config.toml` is git-ignored and stays on the Pi; it is never overwritten by a pull.
 
-**Credits used:** _(Khaled fills this in)_
+**Credits used:** **1,514.78** total (verified from CodeBuddy IDE logs). Full breakdown in [`CODEBUDDY_CREDIT_USAGE.md`](CODEBUDDY_CREDIT_USAGE.md). Summary:
+
+| Date | Conversation | Agent executions | Credits | Input tokens | Output tokens | Steps |
+|---|---|---|---|---|---|---|
+| 2026-12-08 | Chan (prototype build, S1–S7) | 6 | 235.17 | 8,541,176 | 38,122 | 139 |
+| 2026-12-09 | Khaled (Pi kiosk + integration, S1–S8) | 18 | 1,279.61 | 70,575,131 | 194,944 | 764 |
+| **Total** | | **24** | **1,514.78** | **79,116,307** | **233,066** | **903** |
+
+Model: **Auto** (DeepSeek ModelProvider, `default-model`). Cache hit rate: 98.2% (77.7M of 79.1M input tokens). Average credits per agent execution: 63.12. No non-U-Lift usage found in the logs.
 
 ---
 
