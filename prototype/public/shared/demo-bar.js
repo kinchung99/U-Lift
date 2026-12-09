@@ -185,10 +185,19 @@ UL.demoBar = (function () {
   let idx = Math.min(Math.max(0, saved.idx || 0), STEPS.length - 1);
   let bar, stepEl, statusEl, statusTimer, busy = false;
 
+  const base = (window.UL_BASE || '').replace(/\/$/, '');
   const persist = () => sessionStorage.setItem(KEY, JSON.stringify({ open: bar ? bar.classList.contains('show') : !!saved.open, idx }));
   const pathOf = (s) => s.page.split('#')[0];
   const hashOf = (s) => s.page.split('#')[1] || '';
-  const onPath = (s) => location.pathname === pathOf(s) || (pathOf(s) === '/' && location.pathname === '/index.html');
+  const relPath = () => {
+    const p = location.pathname;
+    return base && p.startsWith(base) ? (p.slice(base.length) || '/') : p;
+  };
+  const onPath = (s) => {
+    const cur = relPath();
+    const tgt = pathOf(s);
+    return cur === tgt || cur === tgt.replace(/\/$/, '') || (tgt === '/' && (cur === '/' || cur === '/index.html'));
+  };
 
   async function waitFor(t, ms = 6000) {
     const end = Date.now() + ms;
@@ -209,7 +218,7 @@ UL.demoBar = (function () {
   function goTo(s, run) {
     sessionStorage.setItem(PENDING, JSON.stringify({ idx, run: !!run, t: Date.now() }));
     persist();
-    location.href = s.page;
+    location.href = `${base}${s.page}`;
   }
 
   /** Next / Prev: move to the step's page and point at what is about to change. */

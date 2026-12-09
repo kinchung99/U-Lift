@@ -4,9 +4,10 @@
 
 # U-Lift
 
-**A small Raspberry Pi box on the lift car, plus riders' phones, sends every ride over U Mobile 5G to an AI that spots a failing lift days early. It books the fix and then proves the repair worked**
+**A small Raspberry Pi box on the lift car, plus riders' phones, sends every ride over U Mobile 5G to an AI that spots a failing lift days early. It books the fix and then proves the repair worked.**
 
 > AI NXT 2026 · Challenge 04 · Predictive maintenance with AI + 5G<br>
+> **Live interactive demo (GitHub Pages):** **[https://kinchung99.github.io/U-Lift/](https://kinchung99.github.io/U-Lift/)** *(in-browser simulated backend — no login needed; for live Raspberry Pi 5 + ESP32-S3 hardware telemetry, run the Node.js server in [`prototype/`](prototype/))*<br>
 > Hackathon prototype. Not an official U Mobile product. [Disclaimer](#disclaimer)
 
 ---
@@ -16,13 +17,13 @@
 1. [The problem](#1-the-problem)
 2. [The solution](#2-the-solution)
 3. [The hardware: U-Lift Box](#3-the-hardware-u-lift-box)
-4. [The screens](#4-the-screens)
+4. [The live web apps & screens](#4-the-live-web-apps--screens)
 5. [How the AI decides](#5-how-the-ai-decides)
 6. [Why 5G](#6-why-5g)
 7. [Before and after](#7-before-and-after)
 8. [Demo plan](#8-demo-plan)
 9. [How we measure success](#9-how-we-measure-success)
-10. [Team and repo map](#10-team-and-repo-map)
+10. [Run locally, test & repo map](#10-run-locally-test--repo-map)
 11. [Tech stack](#11-tech-stack)
 12. [Gallery and evidence](#12-gallery-and-evidence)
 
@@ -49,102 +50,106 @@ In PPR flats and older condos, people find out a lift is failing only when they 
 
 ## 2. The solution
 
-<p align="center"><img src="assets/system-architecture.svg" alt="U-Lift system: lift, 5G, U Mobile network, cloud AI, people" width="100%"></p>
+<p align="center"><img src="prototype/public/assets/visuals/system-ecosystem.jpg" alt="U-Lift ecosystem: residential lift shafts, 5G connectivity, cloud AI compute and mobile/web dashboards (product concept)" width="100%"></p>
 
-U-Lift works in four steps.
+U-Lift works in four steps (detailed architecture diagram: [assets/system-architecture.svg](assets/system-architecture.svg)).
 
 | Step | What happens | Where |
 |---|---|---|
-| **1. Sense** | The **U-Lift Box** (a Raspberry Pi with motion, pressure and sound sensors) records every ride. Residents can switch on **rider mode** in the app to add more readings. A **Lift Passport** QR sticker in the car lets anyone see the lift's health and report a problem by voice. | In the lift |
-| **2. Send** | Each ride becomes a ~1 KB summary sent over **U Mobile 5G**. Emergency alerts use a priority slice, so they arrive first. | U Mobile ULTRA5G |
-| **3. Think** | The AI learns each lift's own normal, spots drift, names the likely part and forecasts **days left** before it needs fixing. | Pi (edge) + Tencent Cloud |
-| **4. Act** | The **technician** approves a work order for the quietest hour. The **JMB** sees grades and repair proof. **Residents** get notices in BM, English, 中文 and தமிழ் through a **WorkBuddy** agent. | Phones, dashboard, Telegram |
+| **1. Sense** | The **U-Lift Box** (a Raspberry Pi 5 with motion, pressure and optional sound sensors) records every ride. Residents can switch on **rider mode** in the app to add comfort readings. A **Lift Passport** QR sticker in the car lets anyone see lift health, send a 1-tap SOS, or report a problem by voice/text. | In the lift |
+| **2. Send** | Each ride becomes a ~0.5–1 KB JSON summary sent over cellular/5G. Emergency P0 alerts are designed to use a priority path so they arrive first. | Phone hotspot (demo) · U Mobile ULTRA5G (pilot) |
+| **3. Think** | The AI learns each lift's own normal (separating busy vs quiet hours and real vs simulated data), spots drift, ranks the top wearing mechanical part, and forecasts **days left** before fix-now. | Pi (edge) + Cloud server |
+| **4. Act** | The **technician** approves a work order for the quietest hour and clears P0 rescues. The **JMB** sees every lift, downtime, and repair proof before releasing payment. **Residents** get notices in **English, BM and 中文** (Tamil planned for pilot) via a **WorkBuddy** ops skill. | Web dashboards, mobile apps, Pi kiosk |
 
 **Edge AI vs cloud AI**
 
-- **On the Pi (edge):** the ride fingerprint and the entrapment check. These keep working with no signal.
-- **In the cloud:** trends, the days-left forecast, comparing sibling lifts and drafting work orders.
+- **On the Pi (edge):** ride segmentation, ride fingerprint extraction, offline SQLite queuing, and the entrapment check (`stopped_between_floors`). These keep working with no signal.
+- **In the cloud:** 30-day drift trends, days-left linear forecast, sibling-lift cross-checks, mechanical risk ranking, repair proof verification, and WorkBuddy work-order drafting.
 
 ## 3. The hardware: U-Lift Box
 
-<p align="center"><img src="assets/ulift-box.svg" alt="Inside the U-Lift Box: Raspberry Pi, sensors, 5G modem, battery" width="100%"></p>
+<p align="center"><img src="prototype/public/assets/visuals/ulift-box-studio.jpg" alt="U-Lift Raspberry Pi 5 edge sensor enclosure concept render showing board, heatsink, I2C sensor modules, orange leads, 5G stub antenna, LED and TEST button" width="90%"></p>
 
-| | Demo build (this week) | Pilot build (next step) |
+| | Demo build (built now) | Pilot build (next step) |
 |---|---|---|
-| Brain | Raspberry Pi 4 or 5 | Raspberry Pi Zero 2 W (cheaper, smaller) |
-| Sensors | MPU-6050 motion · BMP390 barometer (BMP280 is fine) · USB microphone | Same |
-| 5G | A U Mobile 5G phone as a hotspot | A 5G HAT or RedCap USB modem with a U Mobile SIM |
-| Power | Official USB-C supply | Plus a UPS HAT with 18650 cells (keeps running in a power cut) |
-| Mounting | Held in the car for the demo | IP54 box, magnets and a steel tether on the car roof |
+| Brain | Raspberry Pi 5 + 5-inch DSI touch screen (kiosk) | Raspberry Pi Zero 2 W (smaller, cheaper) |
+| Sensors | MPU-6050 motion · BMP390 barometer (BMP280 works) · optional USB mic | Same |
+| Status light | ESP32-S3 room/wrist indicator ([firmware/](firmware/README.md)) | Same |
+| 5G | Phone hotspot for demo; standalone Pi server supported | 5G HAT or RedCap USB modem with U Mobile SIM |
+| Power | USB-C supply / power bank | Plus UPS HAT with 18650 cells (power cuts) |
+| Mounting | Held in the car / bench for the demo | IP54 box, magnets and steel tether on car roof |
 
-**Safety rules:** the box only listens. It never connects to the lift controller or safety circuit, and only the licensed lift contractor goes on the car roof.
-
-Full parts list, wiring, setup steps and code outline: **[docs/hardware.md](docs/hardware.md)**
+**Safety rules:** the box only listens. It never connects to the lift controller or safety circuit, and only the licensed lift contractor goes on the car roof. Full parts list, wiring schematic ([prototype/public/assets/wiring.svg](prototype/public/assets/wiring.svg)) and code outline: **[docs/hardware.md](docs/hardware.md)**
 
 ### How the box plugs into the AI and website
 
-<p align="center"><img src="assets/pi-integration.svg" alt="Diagram. Left, Khaled's side in the lift: the Pi 5 U-Lift Box and the ESP32-S3 light or watch. Middle, the contract of four messages: 1 POST /api/rides after every ride, 2 POST /api/alerts/p0 for a possible entrapment, 3 POST /api/heartbeat every 10 s, 4 GET /api/lifts/{id} returning status and grade to the Pi screen and the ESP32. Right, Chan's side in the cloud: API and database, AI, website." width="100%"></p>
+<p align="center"><img src="assets/pi-integration.svg" alt="Diagram: Pi 5 U-Lift Box and ESP32-S3 meet the server at four JSON endpoints: POST /api/rides, POST /api/alerts/p0, POST /api/heartbeat, GET /api/lifts/{id}" width="100%"></p>
 
-**The Pi box is a sensor that speaks JSON.** It sends three messages to the U-Lift server: a summary after every ride, a P0 alert, and a heartbeat every 10 s. It reads one: the lift's status. Learning, grades, forecasts and work orders all happen in the cloud.
+**The Pi box is a sensor that speaks JSON.** It sends three messages (`POST /api/rides`, `POST /api/alerts/p0`, `POST /api/heartbeat` every 10 s) and reads one (`GET /api/lifts/{id}`), guarded by `X-Device-Key`. Learning, grading, forecasting and work orders run on the server.
 
-| | Khaled: Pi 5 + ESP32-S3 | Chan: server, AI and dashboards |
+| | Pi 5 + ESP32-S3 (`edge/`, `firmware/`) | Server, AI & dashboards (`prototype/`) |
 |---|---|---|
-| **Built** | The box program and its Pi set-up in [`edge/`](edge/README.md); the status light in [`firmware/`](firmware/README.md) | The prototype in [`prototype/`](prototype/): API, AI, dashboards and demo bar |
-| **Tested** | With Chan's server on a laptop, 9 Dec. Not yet on the real Pi and sensors | Contract check 29 of 29, AI tests 38 of 38, smoke tests 38 of 38 |
-| **Next** | The real Pi: [Day 1 checklist](edge/README.md#day-1-with-the-real-pi) | Deploy where the demo runs, and share the address and the device key |
+| **Built** | `edge/ulift_box.py`, `setup_pi.sh`, `sensor_check.py`, `screen_kiosk.sh`, standalone Pi server mode, and ESP32-S3 status sketch in [`firmware/`](firmware/README.md) | Full Node.js 22 + SQLite + WebSocket server, AI engine, 7 live web views (incl. Digital Twin, Hardware Studio `/simulator/`, Pi Kiosk `/kiosk/`, and Guided 6-Step Demo) |
+| **Verified** | Standalone Pi 5 + 5-inch kiosk running live on battery (photos `R01–R09`); replay & offline queue verified against server | Smoke **43/43**, AI **40/40**, Live sim & kiosk **34/34**, All-hours UTC clock check **10/10**, Hardware contract check **26/26** (`0 failed`) |
+| **How to integrate** | Follow [edge/README.md](edge/README.md) and [docs/hardware-integration.md](docs/hardware-integration.md) | Run locally (`npm run start:local`), standalone on the Pi, or deploy per [prototype/DEPLOY.md](prototype/DEPLOY.md) |
 
-**What the dashboard shows from the box:** whether the box is online, its queue and temperature, every ride tagged REAL or SIMULATED, the latest ride against the lift's own normal, the AI's grade and forecast, and P0 alerts at once. A new real box first learns its own normal from 20 real rides; until then the dashboard shows its readings and "Learning this box's own normal: n of 20".
+**Real-vs-simulated honesty:** a new real Pi box is never graded against seeded simulated history — it compares real rides only against its own baseline learned from its first 20 real rides (`Learning this box's own normal: n of 20`). Every ride and chart is tagged **Real** or **Simulated**.
 
-<p align="center"><img src="assets/screens/dashboard-lift-hardware.png" alt="Chan's dashboard, Lift Hardware view for Block B Lift 2: health gauge at grade C with a Watch pill, the Pi Box Heartbeat card showing Online and the box's queue, firmware, temperature and power, and the latest ride fingerprint tagged SIMULATED." width="100%"></p>
+<p align="center"><img src="prototype/public/assets/visuals/elevator-roof-install.jpg" alt="Architectural cutaway showing the standalone magnetic U-Lift Box on the elevator car roof next to the door operator, with zero controller wiring (concept render)" width="85%"></p>
 
-*Chan's dashboard running locally on 9 Dec with its seeded demo data: everything on it is SIMULATED, including the box heartbeat, until the real box connects.*
+**Backup:** if the box goes silent for 30 s, riders' phones still report, so U-Lift shows **"Sensor offline — lift OK per N rider rides"** instead of a false breakdown.
 
-**Kiosk:** the Pi's own 5-inch touch screen can show the website's lift performance (`/kiosk/`), here with SIMULATED data from a replay box. How: [edge/README.md → Kiosk demo](edge/README.md#kiosk-demo-the-pis-screen-shows-the-website-with-simulated-data).
+## 4. The live web apps & screens
 
-<p align="center"><img src="assets/screens/kiosk-800x480.png" alt="Kiosk page at 800×480 with SIMULATED data: grades for 13 lifts, Block B Lift 2 in focus with its drift trend, the Pi box online, and the latest rides tagged SIM." width="70%"></p>
+All screenshots below were captured directly from the working web prototype in [`prototype/`](prototype/) running with seeded demo data (**SIMULATED DATA**). Try them live at **[https://kinchung99.github.io/U-Lift/](https://kinchung99.github.io/U-Lift/)**.
 
-**Step by step for both of us:** roles, the plan to Thursday, the server side, the JSON and the Pi set-up are in **[docs/hardware-integration.md](docs/hardware-integration.md)**.
+### Live Dashboard (`/`)
+Architectural estate digital twin (6 blocks, 12 live animated lift cars with roof Pi nodes and 5G mast), AI copilot with one-click work-order approval, interactive mechanical lift cutaway ranked by wear risk, live sensor sparklines, edge-node topology, wear forecast, and live event feed.
+<p align="center"><img src="assets/screens/live-dashboard.png" alt="U-Lift Live Dashboard showing the nocturnal digital twin, AI copilot, mechanical elevator cutaway, live sensor sparklines, and edge node topology (simulated data)" width="100%"></p>
 
-<p align="center"><img src="assets/placement.svg" alt="Where the box goes: car roof near the door motor" width="80%"></p>
+### Hardware Studio (`/simulator/`)
+Interactive hardware-to-apps workbench: adjust virtual Pi 5 sensor multipliers, toggle Pi power or 8 AM rush hour, watch the ESP32-S3 room beacon glow shift in real time, inspect every JSON packet on the live 5G pipe, and watch the JMB, Technician, and Resident previews react instantaneously over WebSocket.
+<p align="center"><img src="assets/screens/hardware-studio.png" alt="U-Lift Hardware Studio with virtual lift cutaway, ESP32-S3 room beacon, Pi sensor sliders, live 5G message pipe, pitch scenarios, and three synchronized app previews (simulated data)" width="100%"></p>
 
-**Backup:** if the box is offline, riders' phones still report, so U-Lift can tell "box broken" from "lift broken".
+### Building Manager / JMB Ops (`/manager/`)
+Estate KPIs, interactive digital twin, monthly downtime chart, pending repair approvals, detailed per-lift view (health gauge, Pi node hardware card, latest ride fingerprint, mechanical risk cutaway, forecast, 3-way Pi/rider/sibling check, ride log), Repairs & Proof, Residents, Safety & 5G, and the WorkBuddy AI chat drawer.
+<p align="center"><img src="assets/screens/jmb-ops.png" alt="U-Lift JMB Ops dashboard with Building digital twin, waiting work orders, and monthly downtime chart (simulated data)" width="100%"></p>
 
-## 4. The screens
+### Technician Field App (`/tech/`)
+Open jobs with lift switcher, ranked mechanical inspection cutaway, Pi node telemetry, sensor breakdowns (MPU-6050 / BMP390 / USB mic), AI repair plan & spare-parts checklist, before/after repair proof, and a full-screen red **P0 rescue overlay** that restores and clears open P0 alerts across any lift.
+<p align="center"><img src="assets/screens/tech-app.png" alt="U-Lift Technician field app showing open job card, mechanical cutaway ranked by AI wear risk, and Pi node card (simulated data)" width="100%"></p>
 
-**Residents:** rider mode, the Lift Passport page and building notices in 4 languages.
-<img src="assets/screens/residents.png" alt="Resident screens" width="100%">
+### Resident App & Public QR Lift Passport (`/resident/`, `/p/LB-0212`)
+Phone-framed resident interface with instant **EN / BM / 中文** switching, 1-tap **Emergency SOS** (with live "technician on the way" sync), opt-in Rider Mode, block chat with HELP assistance requests, and a printable in-car **Lift Passport** QR sticker (public, no login).
+<p align="center"><img src="assets/screens/resident-app.png" alt="U-Lift Resident app in a phone frame with EN/BM/中文 switcher, Emergency SOS bar, Rider Mode, block lifts, and printable QR Lift Passport sticker (simulated data)" width="85%"></p>
 
-**Technician:** the job card with an Approve button, an entrapment (P0) alert and the repair proof.
-<img src="assets/screens/technician.png" alt="Technician screens" width="100%">
+### Pi 5 Touch Kiosk (`/kiosk/`)
+Compact 800×480 display built for the Raspberry Pi 5's 5-inch touch screen (supports light & dark themes, `?lift=`, `?box=`, `?rotate=`): shows all 12 lifts sorted by urgency, auto-rotating focus lift with drift forecast, Pi box heartbeat, and live event feed.
+<p align="center"><img src="assets/screens/kiosk-800x480.png" alt="U-Lift Kiosk view at 800x480 showing 12 lifts, Block B Lift 2 in focus with Watch status and 12-day forecast, Pi box status, and live event feed (simulated data)" width="75%"></p>
 
-**Building manager (JMB):** every lift on one page, plus a WorkBuddy chat that answers "why?".
-<img src="assets/screens/manager.png" alt="JMB dashboard and WorkBuddy chat" width="100%">
-
-Screen-by-screen spec, data model and API: **[docs/app-and-dashboard.md](docs/app-and-dashboard.md)**. What the lift page shows from the Pi box: [section 3](#how-the-box-plugs-into-the-ai-and-website).
+Screen-by-screen spec, data model and API: **[docs/app-and-dashboard.md](docs/app-and-dashboard.md)**. Full product explainer page inside the app: `/about/`.
 
 ## 5. How the AI decides
 
 <p align="center"><img src="assets/door-jolt-trend.svg" alt="Door jolt rising over days, forecast to reach fix-now in about 10 days (simulated)" width="80%"></p>
 
-1. **Learn normal.** For 1–2 weeks the AI learns each lift's own normal for every floor-to-floor trip, separately for busy and quiet times.
-2. **Spot drift.** Each new ride is compared with that normal (1.0× = normal).
-3. **Check agreement.** The box, riders' phones and the sibling lift in the same block must agree before the AI raises a flag.
-4. **Name the part.** Simple fault rules link the pattern to a part, for example: slower doors plus door jolts point to the door rollers.
-5. **Forecast days left.** The trend line shows when the lift will cross the "fix now" line.
-6. **Rank by impact.** A lift is more urgent if it is the last working lift, or if it serves elderly or OKU units.
-7. **Prove the repair.** After "fixed", the AI watches the next ~40 rides. The JMB releases payment only when readings are back to normal.
+1. **Learn normal.** Learns each lift's own baseline per metric separately for busy vs quiet hours (and separately for real vs simulated data).
+2. **Spot drift.** Compares each day's median against that normal (`1.0×` = normal).
+3. **Check agreement.** Cross-checks the Pi box, opt-in rider phones, and the sibling lift in the same block.
+4. **Name the part.** Ranks five mechanical subsystems (`Door rollers / track`, `Brake / brake switch`, `Door locks / contacts`, `Guide shoes / rail joints`, `Levelling / drive`) by linked sensor drift.
+5. **Forecast days left.** Least-squares trend estimates days until crossing the `2.0×` fix-now threshold.
+6. **Rank by impact.** Prioritizes lifts serving more elderly/OKU homes or the last working lift in a block.
+7. **Prove the repair.** After a job is marked fixed, watches the next **40 rides**: readings `< 1.15×` → **Verified** (payment released); `≥ 1.3×` → **Held** (payment withheld).
 
 **Three things that look bad but aren't (no false alarms)**
 
 | Signal | Why it is fine | How U-Lift handles it |
 |---|---|---|
-| 8 AM rush: more shake | The car is full | Compares with the busy-time normal, so it stays ✓ Good |
-| First ride of the day: a jerk | A known start-up spike | Ignored unless it grows week after week |
-| The box goes silent | The sensor failed, not the lift | Riders' phones show the lift is fine, so it reads "sensor offline" |
+| 8 AM rush: more shake | The car is full | Compares with the busy-time normal, so it stays ✓ Good (`load-adjusted`) |
+| First ride of the day: a jerk | A known start-up spike | Ignored unless the multi-day trend rises |
+| The box goes silent | The sensor failed, not the lift | Rider phones confirm the lift is fine → reads `Sensor offline` |
 
-**Emergency (P0):** if the car stops between floors with the doors shut for more than about a minute, the Pi raises an entrapment alert itself, even if nobody presses the alarm. It doesn't wait for the cloud.
-
-More detail: **[docs/ai-and-5g.md](docs/ai-and-5g.md)**
+**Emergency (P0):** if the car stops between floors for 60 s (or TEST is held for 3 s, or a resident taps SOS), a P0 alert fires immediately and turns the Technician screen red. More detail: **[docs/ai-and-5g.md](docs/ai-and-5g.md)**.
 
 ## 6. Why 5G
 
@@ -162,28 +167,26 @@ The sixth, AI CCTV, isn't needed: U-Lift senses motion and sound, not video.
 
 > **Our honest limit:** a once-a-day health summary could travel over cheaper low-power networks. Live voice, sound and vibration bursts, riders' phones and priority alerts can't. Those are the parts that need 5G.
 >
-> **Today:** the prototype runs over a phone hotspot. A test on U Mobile's 5G network is the next step.
+> **Today:** the prototype runs over a phone hotspot (or standalone on the Pi). A test on U Mobile's 5G network is the next step.
 
 ## 7. Before and after
 
-<p align="center"><img src="assets/today-vs-ulift.svg" alt="Today: 16 days down. With U-Lift: fixed overnight, repair proven" width="100%"></p>
+<p align="center"><img src="prototype/public/assets/today-vs-ulift.svg" alt="Same roller wear, two outcomes: ~16 days down today vs 0 days down and verified repair with U-Lift" width="100%"></p>
 
 ## 8. Demo plan
 
-Every on-screen item is labelled **REAL** or **SIMULATED**.
+Click **Demo** in the top navigation bar on any page to launch the built-in **Guided 6-Step Demo** — it navigates to each step's page, triggers the action (or listens for real hardware), and highlights what changed with numbered callouts. Every on-screen item is labelled **Real** or **Simulated**.
 
 | # | | We do | Judges see |
 |---|---|---|---|
-| 1 | REAL | Ride the venue's lift holding the U-Lift Box | The ride fingerprint on the dashboard in about 2 s |
-| 2 | SIM | Replay 50 crowded 8 AM rides | Status stays ✓ Good, labelled "load-adjusted" |
-| 3 | REAL | Unplug the box | "Sensor offline, lift OK per 37 rider rides" |
-| 4 | SIM | Play 10 days of door-roller wear | ▲ Watch → ● Act now. WorkBuddy drafts the work order and the resident notice. |
-| 5 | SIM | The technician taps "Fixed" but readings stay high | Sign-off held. After the real fix, back to normal and grade A. |
-| 6 | REAL | Press TEST, or hold the box still between floors | P0 entrapment alert on the technician's phone in under 2 s |
+| 1 | REAL | Ride the venue's lift holding the U-Lift Box | Ride summary flies to the 5G mast; sensor readings & live feed update |
+| 2 | SIM | Replay 50 crowded 8 AM rides | Grade stays ✓ Good (`load-adjusted`), no false alarm |
+| 3 | REAL | Unplug the box | Node turns offline; rider checks confirm lift is fine (`sensor_offline`) |
+| 4 | SIM | Play 10 days of door-roller wear | ▲ Watch → ● Act now, door rollers ranked #1, work order & 3-language notice drafted |
+| 5 | SIM | Fake fix, then real fix | Readings stay high → payment **Held**; real fix → readings back near `1.0×` → **Verified**, payment **Released** |
+| 6 | REAL | Press TEST, stop between floors, or tap resident SOS | Full-screen P0 entrapment alert on Technician view with live timer & enroute sync |
 
-Closing line: *"Judges, you rode our sensor network on your way up to this room."*
-
-Full script, the 8-slide outline and Q&A: **[docs/demo-and-pitch.md](docs/demo-and-pitch.md)**
+Full script, the 8-slide outline and Q&A: **[docs/demo-and-pitch.md](docs/demo-and-pitch.md)**.
 
 ## 9. How we measure success
 
@@ -197,48 +200,57 @@ Full script, the 8-slide outline and Q&A: **[docs/demo-and-pitch.md](docs/demo-a
 
 **How to check:** run a 4-week pilot on 2 lifts in 1 PPR block and compare with the previous 6 months of breakdown logs.
 
-**Who pays:** the JMB or DBKL, as a monthly plan bundled with a U Mobile 5G SIM. It is ready for U Mobile's 290+ in-building 5G sites.
+**Who pays:** the JMB or DBKL, as a monthly plan bundled with a U Mobile 5G SIM — ready for U Mobile's 290+ in-building 5G sites.
 
-## 10. Team and repo map
+## 10. Run locally, test & repo map
 
-| Who | Works on | Folder |
-|---|---|---|
-| Hardware and visuals | Posters, thumbnails and diagrams of the U-Lift Box and IoT setup | `posters/` (to add) |
-| Apps and prototype | Rider app, technician app, JMB dashboard, demo flow | [`prototype/`](prototype/) |
-| Edge code | Python on the Raspberry Pi, and the ESP32-S3 status light | [`edge/`](edge/README.md), [`firmware/`](firmware/README.md) |
+### Quick start (Node.js 22+ required)
 
-```text
-U-Lift/
-├── README.md                ← you are here
-├── DESIGN.md                ← colours, fonts, components, poster rules
-├── docs/
-│   ├── hardware.md          ← Raspberry Pi parts, wiring, setup, code outline
-│   ├── hardware-integration.md ← Pi 5 + ESP32-S3 ↔ AI + website: roles, plan, API, screens
-│   ├── app-and-dashboard.md ← screens, data model, API, WorkBuddy
-│   ├── ai-and-5g.md         ← how the AI works, why 5G
-│   ├── demo-and-pitch.md    ← demo script, slides, Q&A, evidence checklist
-│   └── sources.md           ← every number, with links
-├── prototype/               ← the working app: API, AI, dashboards, demo bar (Node 22)
-├── edge/                    ← Pi box program, Pi set-up and checks, test tools
-├── firmware/                ← ESP32-S3 status light (Arduino)
-├── workbuddy-skill/         ← WorkBuddy skill "U-Lift Ops"
-├── CODEBUDDY_LOG.md         ← CodeBuddy build log
-└── assets/                  ← all diagrams (SVG) and screen mock-ups (PNG)
+```bash
+# 1. Start the full backend + web app on http://localhost:8080
+cd prototype
+npm ci
+npm start
+# Optional: add continuous simulated rides across the building:
+# ULIFT_LIVE_SIM=1 npm start
+# Optional: enforce X-Device-Key auth from prototype/.env:
+# cp .env.example .env && npm run start:local
+
+# 2. Run all automated test suites (from prototype/)
+npm test                  # 43 smoke + hardware-contract tests
+npm run test:ai           # 40 AI + real-box baseline + WebSocket tests
+npm run test:live_sim     # 34 live simulator + kiosk endpoint tests
+npm run test:times        # 10/10 all-hours UTC wear verification
+
+# 3. Test hardware contract & fake Pi box against a running server (from repo root)
+python3 edge/contract_check.py --url http://localhost:8080 --mode wear --p0-test
+python3 edge/fake_box.py --url http://localhost:8080 --mode wear
 ```
 
-**Look and feel:** follow **[DESIGN.md](DESIGN.md)**. Use the light theme for apps and the dashboard, and the dark "ULTRA" theme for posters and thumbnails.
+### Repo map
+
+| Area | Folder | What's inside |
+|---|---|---|
+| Full-stack web prototype | [`prototype/`](prototype/) | Node.js 22 API + WebSocket + SQLite + AI engine + all 7 web views + 4 test suites + [DEPLOY.md](prototype/DEPLOY.md) |
+| Raspberry Pi 5 edge box | [`edge/`](edge/README.md) | `ulift_box.py`, `setup_pi.sh` (incl. standalone Pi kiosk), `sensor_check.py`, `screen_kiosk.sh`, `fake_box.py`, `contract_check.py` |
+| ESP32-S3 status light | [`firmware/`](firmware/README.md) | Arduino sketch `esp32s3_status.ino` + `secrets.example.h` |
+| WorkBuddy AI skill | [`workbuddy-skill/`](workbuddy-skill/u-lift-ops/SKILL.md) | Custom `u-lift-ops` skill + CLI + Monday 8 AM JMB report automation |
+| GitHub Pages deploy | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Auto-builds and deploys the interactive browser demo to `https://kinchung99.github.io/U-Lift/` on every push to `main` |
+| Docs & evidence | [`docs/`](docs/), [`assets/`](assets/), [`CODEBUDDY_LOG.md`](CODEBUDDY_LOG.md) | Specs, hardware integration guide, pitch gallery, real Pi photos, and full CodeBuddy prompt log |
+
+**Look and feel:** follow **[DESIGN.md](DESIGN.md)**. Light theme for everyday apps and dashboards; dark "ULTRA" theme for digital twin, hero, posters, and thumbnails.
 
 ## 11. Tech stack
 
 | Layer | Tools |
 |---|---|
-| Edge (in the lift) | Raspberry Pi OS · Python 3.11 · Adafruit sensor libraries · SQLite buffer · HTTPS + JSON |
-| Status light | ESP32-S3 · Arduino · reads the lift's status from the API |
-| Network | U Mobile ULTRA5G (phone hotspot for the demo, 5G HAT or RedCap modem for the pilot) |
-| Cloud | Tencent Cloud (Lighthouse) · API + database · Python AI service |
-| Apps | Web app / PWA for riders and technicians · web dashboard for the JMB |
-| AI agent | WorkBuddy: custom Skill + MCP connector, Telegram, Monday 8 AM report automation |
-| Built with | CodeBuddy: Plan mode (spec), Craft mode (build), AI tests, cloud deploy |
+| Edge (in the lift) | Raspberry Pi OS · Python 3.11 · Adafruit sensor libraries · SQLite offline queue · HTTPS + JSON |
+| Status light | ESP32-S3 · Arduino · ArduinoJson · polls `GET /api/lifts/{id}` every 2 s |
+| Network | Phone hotspot for demo (standalone Pi kiosk also supported); 5G HAT / RedCap modem with U Mobile SIM for pilot |
+| Backend & AI | Node.js 22+ · Express 4 · `ws` WebSocket · built-in `node:sqlite` (zero native deps) · deployable on Tencent Cloud Lighthouse, laptop, or Pi 5 |
+| Web Apps & Demo | Vanilla HTML/CSS/JS (zero build step) · SVG digital twin & CAD cutaway · GitHub Pages static interactive preview (`github.io`) |
+| AI agent | WorkBuddy: custom `u-lift-ops` Skill + Monday 8 AM report automation |
+| Built with | CodeBuddy (plan, build, tests, Pi kiosk) — logged in [CODEBUDDY_LOG.md](CODEBUDDY_LOG.md) |
 
 ---
 
@@ -263,12 +275,12 @@ Every picture we use in the pitch, with its tag. **REAL** = photographed by the 
 ### The kiosk on the Pi
 
 <table>
-<tr><td valign="top" width="280"><a href="assets/pitch/screens/U01_kiosk_overview_1920.png"><img src="assets/pitch/screens/U01_kiosk_overview_1920.png" width="270" alt="Kiosk overview at 1920x1080, 12 lifts, B1 in focus"></a><br><sub><b>U01</b> · SIMULATED DATA<br>Kiosk overview at 1920x1080, 12 lifts, B1 in focus</sub></td><td valign="top" width="280"><a href="assets/pitch/screens/U02_kiosk_D1_fix_within_13_days.png"><img src="assets/pitch/screens/U02_kiosk_D1_fix_within_13_days.png" width="270" alt="Kiosk: lift D1 at grade D, "schedule brake service within ~13 days""></a><br><sub><b>U02</b> · SIMULATED DATA<br>Kiosk: lift D1 at grade D, "schedule brake service within ~13 days"</sub></td><td valign="top" width="280"><a href="assets/pitch/screens/U03_kiosk_dark_D1.png"><img src="assets/pitch/screens/U03_kiosk_dark_D1.png" width="270" alt="Kiosk in the dark theme, D1 in focus"></a><br><sub><b>U03</b> · SIMULATED DATA<br>Kiosk in the dark theme, D1 in focus</sub></td></tr>
+<tr><td valign="top" width="280"><a href="assets/pitch/screens/U01_kiosk_overview_1920.png"><img src="assets/pitch/screens/U01_kiosk_overview_1920.png" width="270" alt="Kiosk overview at 1920x1080, 12 lifts, B1 in focus"></a><br><sub><b>U01</b> · SIMULATED DATA<br>Kiosk overview at 1920x1080, 12 lifts, B1 in focus</sub></td><td valign="top" width="280"><a href="assets/pitch/screens/U02_kiosk_D1_fix_within_13_days.png"><img src="assets/pitch/screens/U02_kiosk_D1_fix_within_13_days.png" width="270" alt="Kiosk: lift D1 at grade D, schedule brake service within ~13 days"></a><br><sub><b>U02</b> · SIMULATED DATA<br>Kiosk: lift D1 at grade D, "schedule brake service within ~13 days"</sub></td><td valign="top" width="280"><a href="assets/pitch/screens/U03_kiosk_dark_D1.png"><img src="assets/pitch/screens/U03_kiosk_dark_D1.png" width="270" alt="Kiosk in the dark theme, D1 in focus"></a><br><sub><b>U03</b> · SIMULATED DATA<br>Kiosk in the dark theme, D1 in focus</sub></td></tr>
 <tr><td valign="top" width="280"><a href="assets/pitch/screens/U04_kiosk_light_D1.png"><img src="assets/pitch/screens/U04_kiosk_light_D1.png" width="270" alt="Kiosk at the Pi's 800x480, D1 in focus"></a><br><sub><b>U04</b> · SIMULATED DATA<br>Kiosk at the Pi's 800x480, D1 in focus</sub></td><td valign="top" width="280"><a href="assets/pitch/screens/U05_kiosk_P0_alert_B2.png"><img src="assets/pitch/screens/U05_kiosk_P0_alert_B2.png" width="270" alt="Kiosk with a TEST P0 alert on lift B2"></a><br><sub><b>U05</b> · SIMULATED DATA<br>Kiosk with a TEST P0 alert on lift B2</sub></td><td valign="top" width="280"><a href="assets/pitch/screens/U06_kiosk_touch_F2.png"><img src="assets/pitch/screens/U06_kiosk_touch_F2.png" width="270" alt="Kiosk after a touch: lift F2 in focus"></a><br><sub><b>U06</b> · SIMULATED DATA<br>Kiosk after a touch: lift F2 in focus</sub></td></tr>
 <tr><td valign="top" width="280"><a href="assets/pitch/screens/U07_kiosk_P0_test_pi_box.png"><img src="assets/pitch/screens/U07_kiosk_P0_test_pi_box.png" width="270" alt="Kiosk with a TEST P0 raised from the Pi box"></a><br><sub><b>U07</b> · SIMULATED DATA<br>Kiosk with a TEST P0 raised from the Pi box</sub></td></tr>
 </table>
 
-The technician, building-manager and resident screens are in [section 4](#4-the-screens).
+The live web apps (Dashboard, Hardware Studio, JMB Ops, Technician, Resident, and Lift Passport) are shown in [section 4](#4-the-live-web-apps--screens).
 
 ### Built with CodeBuddy
 
@@ -281,14 +293,14 @@ The technician, building-manager and resident screens are in [section 4](#4-the-
 AI-generated for the pitch and the video. They show the idea, not real installations.
 
 <table>
-<tr><td valign="top" width="280"><a href="assets/pitch/ai/P01_residents_waiting_broken_lift.jpg"><img src="assets/pitch/ai/P01_residents_waiting_broken_lift.jpg" width="270" alt="Residents wait at a lift with a "LIF ROSAK / OUT OF ORDER" sign: an elderly woman with a cane, a man with shopping, a mother with a pram, a wheelchair user"></a><br><sub><b>P01</b> · CONCEPT<br>Residents wait at a lift with a "LIF ROSAK / OUT OF ORDER" sign: an elderly woman with a cane, a man with shopping, a mother with a pram, a wheelchair user</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P02_climb_floor_7_of_14.jpg"><img src="assets/pitch/ai/P02_climb_floor_7_of_14.jpg" width="270" alt="An elderly woman pauses at floor 7 of a PPR stairwell"></a><br><sub><b>P02</b> · CONCEPT<br>An elderly woman pauses at floor 7 of a PPR stairwell</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P03_stuck_between_floors.jpg"><img src="assets/pitch/ai/P03_stuck_between_floors.jpg" width="270" alt="A man presses the alarm in a stalled lift car, under the emergency light"></a><br><sub><b>P03</b> · CONCEPT<br>A man presses the alarm in a stalled lift car, under the emergency light</sub></td></tr>
-<tr><td valign="top" width="280"><a href="assets/pitch/ai/P04_who_suffers_numbers.jpg"><img src="assets/pitch/ai/P04_who_suffers_numbers.jpg" width="270" alt="Infographic "When the lift stops, they stop.": five groups and the verified numbers 8, 16 and 83,174"></a><br><sub><b>P04</b> · CONCEPT<br>Infographic "When the lift stops, they stop.": five groups and the verified numbers 8, 16 and 83,174</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P05_monthly_blind_spot.jpg"><img src="assets/pitch/ai/P05_monthly_blind_spot.jpg" width="270" alt="One month between services: wear rises in a blind spot, then a breakdown, then "Fixed?""></a><br><sub><b>P05</b> · CONCEPT<br>One month between services: wear rises in a blind spot, then a breakdown, then "Fixed?"</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P06_ulift_box_hero.jpg"><img src="assets/pitch/ai/P06_ulift_box_hero.jpg" width="270" alt="Hero render of the U-Lift Box on a dark background with an orange glow"></a><br><sub><b>P06</b> · PRODUCT CONCEPT<br>Hero render of the U-Lift Box on a dark background with an orange glow</sub></td></tr>
-<tr><td valign="top" width="280"><a href="assets/pitch/ai/P07_ulift_box_exploded.jpg"><img src="assets/pitch/ai/P07_ulift_box_exploded.jpg" width="270" alt="Exploded view: status light and TEST button, Raspberry Pi 5, motion sensor, barometer, microphone, 5G modem, battery, magnets and tether"></a><br><sub><b>P07</b> · PRODUCT CONCEPT<br>Exploded view: status light and TEST button, Raspberry Pi 5, motion sensor, barometer, microphone, 5G modem, battery, magnets and tether</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P08_box_on_lift_car_roof.jpg"><img src="assets/pitch/ai/P08_box_on_lift_car_roof.jpg" width="270" alt="The box on a lift car roof, tethered to the safety railing"></a><br><sub><b>P08</b> · PRODUCT CONCEPT<br>The box on a lift car roof, tethered to the safety railing</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P09_box_isolated.png"><img src="assets/pitch/ai/P09_box_isolated.png" width="270" alt="The box alone on white, for cut-outs and overlays"></a><br><sub><b>P09</b> · PRODUCT CONCEPT<br>The box alone on white, for cut-outs and overlays</sub></td></tr>
-<tr><td valign="top" width="280"><a href="assets/pitch/ai/P10_sensor_icons.png"><img src="assets/pitch/ai/P10_sensor_icons.png" width="270" alt="Five icons on white: brain, motion, height, sound, link"></a><br><sub><b>P10</b> · CONCEPT<br>Five icons on white: brain, motion, height, sound, link</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P11_system_sense_send_think_act.jpg"><img src="assets/pitch/ai/P11_system_sense_send_think_act.jpg" width="270" alt="Diagram: Sense, Send (5G), Think (cloud AI), Act (technician, lobby kiosk, building manager)"></a><br><sub><b>P11</b> · CONCEPT<br>Diagram: Sense, Send (5G), Think (cloud AI), Act (technician, lobby kiosk, building manager)</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P12_ai_flow.jpg"><img src="assets/pitch/ai/P12_ai_flow.jpg" width="270" alt="Diagram: every ride, fingerprint, compare with its normal, drifting?, part and days left, fix, next rides checked, verified; with the P0 branch"></a><br><sub><b>P12</b> · CONCEPT<br>Diagram: every ride, fingerprint, compare with its normal, drifting?, part and days left, fix, next rides checked, verified; with the P0 branch</sub></td></tr>
-<tr><td valign="top" width="280"><a href="assets/pitch/ai/P13_ride_fingerprint.jpg"><img src="assets/pitch/ai/P13_ride_fingerprint.jpg" width="270" alt="One ride, its fingerprint, and a fingerprint that drifts from its normal"></a><br><sub><b>P13</b> · CONCEPT<br>One ride, its fingerprint, and a fingerprint that drifts from its normal</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P14_ppr_block_cutaway.jpg"><img src="assets/pitch/ai/P14_ppr_block_cutaway.jpg" width="270" alt="Cutaway of a PPR block: two lifts, the U-Lift Box, the lobby kiosk, the machine room"></a><br><sub><b>P14</b> · CONCEPT<br>Cutaway of a PPR block: two lifts, the U-Lift Box, the lobby kiosk, the machine room</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P14b_ppr_block_cutaway_plain_cloud.jpg"><img src="assets/pitch/ai/P14b_ppr_block_cutaway_plain_cloud.jpg" width="270" alt="P14 with a plain cloud (Wi-Fi mark removed, because the box needs no building Wi-Fi)"></a><br><sub><b>P14b</b> · CONCEPT<br>P14 with a plain cloud (Wi-Fi mark removed, because the box needs no building Wi-Fi)</sub></td></tr>
+<tr><td valign="top" width="280"><a href="assets/pitch/ai/P01_residents_waiting_broken_lift.jpg"><img src="assets/pitch/ai/P01_residents_waiting_broken_lift.jpg" width="270" alt="Residents wait at a lift with a LIF ROSAK / OUT OF ORDER sign"></a><br><sub><b>P01</b> · CONCEPT<br>Residents wait at a lift with a "LIF ROSAK / OUT OF ORDER" sign: an elderly woman with a cane, a man with shopping, a mother with a pram, a wheelchair user</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P02_climb_floor_7_of_14.jpg"><img src="assets/pitch/ai/P02_climb_floor_7_of_14.jpg" width="270" alt="An elderly woman pauses at floor 7 of a PPR stairwell"></a><br><sub><b>P02</b> · CONCEPT<br>An elderly woman pauses at floor 7 of a PPR stairwell</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P03_stuck_between_floors.jpg"><img src="assets/pitch/ai/P03_stuck_between_floors.jpg" width="270" alt="A man presses the alarm in a stalled lift car, under the emergency light"></a><br><sub><b>P03</b> · CONCEPT<br>A man presses the alarm in a stalled lift car, under the emergency light</sub></td></tr>
+<tr><td valign="top" width="280"><a href="assets/pitch/ai/P04_who_suffers_numbers.jpg"><img src="assets/pitch/ai/P04_who_suffers_numbers.jpg" width="270" alt="Infographic When the lift stops, they stop"></a><br><sub><b>P04</b> · CONCEPT<br>Infographic "When the lift stops, they stop.": five groups and the verified numbers 8, 16 and 83,174</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P05_monthly_blind_spot.jpg"><img src="assets/pitch/ai/P05_monthly_blind_spot.jpg" width="270" alt="One month between services: wear rises in a blind spot, then a breakdown"></a><br><sub><b>P05</b> · CONCEPT<br>One month between services: wear rises in a blind spot, then a breakdown, then "Fixed?"</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P06_ulift_box_hero.jpg"><img src="assets/pitch/ai/P06_ulift_box_hero.jpg" width="270" alt="Hero render of the U-Lift Box on a dark background with an orange glow"></a><br><sub><b>P06</b> · PRODUCT CONCEPT<br>Hero render of the U-Lift Box on a dark background with an orange glow</sub></td></tr>
+<tr><td valign="top" width="280"><a href="assets/pitch/ai/P07_ulift_box_exploded.jpg"><img src="assets/pitch/ai/P07_ulift_box_exploded.jpg" width="270" alt="Exploded view of the U-Lift Box"></a><br><sub><b>P07</b> · PRODUCT CONCEPT<br>Exploded view: status light and TEST button, Raspberry Pi 5, motion sensor, barometer, microphone, 5G modem, battery, magnets and tether</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P08_box_on_lift_car_roof.jpg"><img src="assets/pitch/ai/P08_box_on_lift_car_roof.jpg" width="270" alt="The box on a lift car roof, tethered to the safety railing"></a><br><sub><b>P08</b> · PRODUCT CONCEPT<br>The box on a lift car roof, tethered to the safety railing</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P09_box_isolated.png"><img src="assets/pitch/ai/P09_box_isolated.png" width="270" alt="The box alone on white, for cut-outs and overlays"></a><br><sub><b>P09</b> · PRODUCT CONCEPT<br>The box alone on white, for cut-outs and overlays</sub></td></tr>
+<tr><td valign="top" width="280"><a href="assets/pitch/ai/P10_sensor_icons.png"><img src="assets/pitch/ai/P10_sensor_icons.png" width="270" alt="Five icons on white: brain, motion, height, sound, link"></a><br><sub><b>P10</b> · CONCEPT<br>Five icons on white: brain, motion, height, sound, link</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P11_system_sense_send_think_act.jpg"><img src="assets/pitch/ai/P11_system_sense_send_think_act.jpg" width="270" alt="Diagram: Sense, Send (5G), Think (cloud AI), Act"></a><br><sub><b>P11</b> · CONCEPT<br>Diagram: Sense, Send (5G), Think (cloud AI), Act (technician, lobby kiosk, building manager)</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P12_ai_flow.jpg"><img src="assets/pitch/ai/P12_ai_flow.jpg" width="270" alt="AI decision flow diagram"></a><br><sub><b>P12</b> · CONCEPT<br>Diagram: every ride, fingerprint, compare with its normal, drifting?, part and days left, fix, next rides checked, verified; with the P0 branch</sub></td></tr>
+<tr><td valign="top" width="280"><a href="assets/pitch/ai/P13_ride_fingerprint.jpg"><img src="assets/pitch/ai/P13_ride_fingerprint.jpg" width="270" alt="One ride, its fingerprint, and a fingerprint that drifts from its normal"></a><br><sub><b>P13</b> · CONCEPT<br>One ride, its fingerprint, and a fingerprint that drifts from its normal</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P14_ppr_block_cutaway.jpg"><img src="assets/pitch/ai/P14_ppr_block_cutaway.jpg" width="270" alt="Cutaway of a PPR block: two lifts, the U-Lift Box, the lobby kiosk, the machine room"></a><br><sub><b>P14</b> · CONCEPT<br>Cutaway of a PPR block: two lifts, the U-Lift Box, the lobby kiosk, the machine room</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P14b_ppr_block_cutaway_plain_cloud.jpg"><img src="assets/pitch/ai/P14b_ppr_block_cutaway_plain_cloud.jpg" width="270" alt="P14 with a plain cloud"></a><br><sub><b>P14b</b> · CONCEPT<br>P14 with a plain cloud (Wi-Fi mark removed, because the box needs no building Wi-Fi)</sub></td></tr>
 <tr><td valign="top" width="280"><a href="assets/pitch/ai/P15_estate_12_lifts.jpg"><img src="assets/pitch/ai/P15_estate_12_lifts.jpg" width="270" alt="Six blocks and 12 lifts with health pins that match the demo kiosk"></a><br><sub><b>P15</b> · CONCEPT<br>Six blocks and 12 lifts with health pins that match the demo kiosk</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P16_why_5g.jpg"><img src="assets/pitch/ai/P16_why_5g.jpg" width="270" alt="Diagram: moves with the car, its own 5G SIM, no building Wi-Fi needed"></a><br><sub><b>P16</b> · CONCEPT<br>Diagram: moves with the car, its own 5G SIM, no building Wi-Fi needed</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P17_technician_phone_greenscreen.jpg"><img src="assets/pitch/ai/P17_technician_phone_greenscreen.jpg" width="270" alt="A technician's hand holding a phone with a green screen, for compositing"></a><br><sub><b>P17</b> · CONCEPT<br>A technician's hand holding a phone with a green screen, for compositing</sub></td></tr>
 <tr><td valign="top" width="280"><a href="assets/pitch/ai/P17b_technician_phone_with_P0_alert.jpg"><img src="assets/pitch/ai/P17b_technician_phone_with_P0_alert.jpg" width="270" alt="P17 with the technician app's P0 alert screen placed in"></a><br><sub><b>P17b</b> · CONCEPT + SAMPLE DATA<br>P17 with the technician app's P0 alert screen placed in</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P18_lobby_screen_greenscreen.jpg"><img src="assets/pitch/ai/P18_lobby_screen_greenscreen.jpg" width="270" alt="A lobby wall screen with a green screen and an elderly man watching, for compositing"></a><br><sub><b>P18</b> · CONCEPT<br>A lobby wall screen with a green screen and an elderly man watching, for compositing</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P18b_lobby_screen_with_real_kiosk.jpg"><img src="assets/pitch/ai/P18b_lobby_screen_with_real_kiosk.jpg" width="270" alt="P18 with our real kiosk screen (U01) placed in"></a><br><sub><b>P18b</b> · CONCEPT + SIMULATED DATA<br>P18 with our real kiosk screen (U01) placed in</sub></td></tr>
-<tr><td valign="top" width="280"><a href="assets/pitch/ai/P19_built_with_codebuddy.jpg"><img src="assets/pitch/ai/P19_built_with_codebuddy.jpg" width="270" alt="Diagram: our prompt, plan, code, test, deploy to the Pi, with "we review and approve each step""></a><br><sub><b>P19</b> · CONCEPT<br>Diagram: our prompt, plan, code, test, deploy to the Pi, with "we review and approve each step"</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P20_malaysia_map_scale.jpg"><img src="assets/pitch/ai/P20_malaysia_map_scale.jpg" width="270" alt="Malaysia map: pilot, then PPR flats and older condos, then 83,174 registered lifts"></a><br><sub><b>P20</b> · CONCEPT<br>Malaysia map: pilot, then PPR flats and older condos, then 83,174 registered lifts</sub></td></tr>
+<tr><td valign="top" width="280"><a href="assets/pitch/ai/P19_built_with_codebuddy.jpg"><img src="assets/pitch/ai/P19_built_with_codebuddy.jpg" width="270" alt="Diagram: our prompt, plan, code, test, deploy to the Pi"></a><br><sub><b>P19</b> · CONCEPT<br>Diagram: our prompt, plan, code, test, deploy to the Pi, with "we review and approve each step"</sub></td><td valign="top" width="280"><a href="assets/pitch/ai/P20_malaysia_map_scale.jpg"><img src="assets/pitch/ai/P20_malaysia_map_scale.jpg" width="270" alt="Malaysia map: pilot, then PPR flats and older condos, then 83,174 registered lifts"></a><br><sub><b>P20</b> · CONCEPT<br>Malaysia map: pilot, then PPR flats and older condos, then 83,174 registered lifts</sub></td></tr>
 </table>
 
 ## Disclaimer

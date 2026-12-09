@@ -12,3 +12,4 @@ node_modules/
 *.db-journal
 edge/config.toml
 firmware/esp32s3_status/secrets.h
+_site/

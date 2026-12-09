@@ -151,9 +151,10 @@ UL.mobile = (function () {
     return `<div class="grid grid-${cols}" style="gap:8px">${items.map((it) => `<div class="tile"><div class="k">${it.k}</div><div class="v">${it.v}</div></div>`).join('')}</div>`;
   }
   function stickerHTML(code, name) {
-    const url = `${location.origin}/p/${code}`;
+    const base = (window.UL_BASE || '').replace(/\/$/, '');
+    const url = `${location.origin}${base}/p/${code}`;
     const qr = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&qzone=2&data=${encodeURIComponent(url)}`;
-    return `<div class="sticker-frame"><img src="/assets/ulift-mark.svg" style="height:36px" alt="U-Lift">
+    return `<div class="sticker-frame"><img src="${base}/assets/ulift-mark.svg" style="height:36px" alt="U-Lift">
       <h2 style="margin:8px 0 4px;font-size:20px">${name}</h2>
       <p class="muted small mb8">${t('sticker_scan')}</p>
       <img src="${qr}" width="180" height="180" alt="QR" onerror="this.outerHTML='<b>${code}</b>'">

@@ -4,7 +4,9 @@
   const i = (n, c = 'ic') => UL.icon(n, c);
   const t = (k) => UL.i18n.t(k);
   const $ = (id) => document.getElementById(id);
-  const code = decodeURIComponent(location.pathname.split('/')[2] || 'LB-0212');
+  const m = /\/p\/([^/?#]+)/.exec(location.pathname);
+  const qCode = new URLSearchParams(location.search).get('code');
+  const code = decodeURIComponent((m && m[1]) || qCode || 'LB-0212');
   const state = { data: null, lift: null };
   UL.mobile.mountModals($('phone'));
   const COND = { good: 'cond_good', watch: 'cond_watch', act_now: 'cond_act', out_of_service: 'cond_out' };

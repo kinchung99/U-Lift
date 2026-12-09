@@ -364,7 +364,7 @@
     } else if (s === 'live') {
       if (wsDropTime && Date.now() - wsDropTime > 2000) {
         // WS was down > 2 s — check version.
-        fetch('/api/version').then((r) => r.json()).then((v) => {
+        UL.api.get('/api/version').then(({ data: v }) => {
           if (lastVersion && v.server_version !== lastVersion) {
             location.reload();
           }
@@ -402,6 +402,6 @@
   setInterval(refresh, 5000);
 
   // Initial fetch + version stamp.
-  fetch('/api/version').then((r) => r.json()).then((v) => { lastVersion = v.server_version; }).catch(() => {});
+  UL.api.get('/api/version').then(({ data: v }) => { lastVersion = v.server_version; }).catch(() => {});
   refresh();
 })();
