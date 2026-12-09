@@ -108,7 +108,7 @@ python3 edge/ulift_box.py --source replay --speed 10        # screen: http://127
 | No ride when the box moves | Check the barometer noise in `sensor_check`. For stairs, set `ride_start_hpa_s = 0.02` and don't stop on the landings |
 | Floor numbers drift | Air pressure changes with the weather: restart the box at a known floor |
 | Nothing at boot | `systemctl status ulift-box` and `journalctl -u ulift-box -f` |
-| Kiosk doesn't open (the desktop stays) | The Pi waits until `kiosk_url` answers. Open that address in a browser: is the server running on the laptop, and is the address right? |
+| Kiosk doesn't open (the desktop stays) | The Pi waits until `kiosk_url` answers. Open that address in a browser: is the server running on the laptop, and is the address right? With labwc (the default compositor on Pi OS Bookworm+), `screen_kiosk.sh` runs from `~/.config/labwc/autostart`, not `~/.config/autostart/*.desktop`. Re-run `bash edge/setup_pi.sh` to create it. Chromium needs `--ozone-platform=wayland` under labwc (already in `screen_kiosk.sh`) |
 
 ## What was tested, and what wasn't
 These tests ran on 8–9 Dec 2026 on a laptop:

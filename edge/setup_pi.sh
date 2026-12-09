@@ -82,9 +82,20 @@ fi
 
 if ask "Open a page full screen when the Pi starts? (kiosk_url in edge/config.toml; desktop auto-login, no blanking)"; then
   chmod +x "$REPO/edge/screen_kiosk.sh"
+  # XDG autostart (.desktop) for full desktop environments (XFCE, GNOME, etc.)
   mkdir -p "$HOME/.config/autostart"
   printf '[Desktop Entry]\nType=Application\nName=U-Lift Box screen\nExec="%s"\n' "$REPO/edge/screen_kiosk.sh" \
     > "$HOME/.config/autostart/ulift-screen.desktop"
+  # labwc (Raspberry Pi OS's default Wayland compositor) does not read
+  # ~/.config/autostart/*.desktop. It uses ~/.config/labwc/autostart instead.
+  # Add the line only once, so re-running this script doesn't duplicate it.
+  mkdir -p "$HOME/.config/labwc"
+  LABWC_AUTO="$HOME/.config/labwc/autostart"
+  touch "$LABWC_AUTO"
+  if ! grep -q 'screen_kiosk.sh' "$LABWC_AUTO" 2>/dev/null; then
+    printf '# labwc autostart — opens the U-Lift kiosk screen when the desktop starts.\n"%s" &\n' \
+      "$REPO/edge/screen_kiosk.sh" >> "$LABWC_AUTO"
+  fi
   sudo raspi-config nonint do_boot_behaviour B4
   sudo raspi-config nonint do_blanking 1
 fi
