@@ -9,3 +9,6 @@ node_modules/
 *.sqlite
 *.db-shm
 *.db-wal
+*.db-journal
+edge/config.toml
+firmware/esp32s3_status/secrets.h

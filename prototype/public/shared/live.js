@@ -33,6 +33,8 @@ UL.live = (function () {
   // 5 s poll tick so pages can re-fetch when WS is not live.
   pollTimer = setInterval(() => { if (state !== 'live') dispatch('tick', { state }); }, 5000);
 
+  connect(); // open the WebSocket on page load (it was never started, so pages stayed "5G · Offline")
+
   return {
     on(type, cb) { (handlers[type] = handlers[type] || []).push(cb); },
     onState(cb) { stateCbs.push(cb); cb(state); },

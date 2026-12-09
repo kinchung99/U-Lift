@@ -136,7 +136,7 @@
   UL.live.on('tick', () => { if (state.tab !== 'chat') load(); });
 
   // phone status bar bits
-  $('p5g').innerHTML = `${i('signal', 'ic ic-sm')} 5G`;
+  $('p5g').innerHTML = `${i('signal', 'ic ic-sm')} Live`;
   $('pbatt').innerHTML = i('battery', 'ic ic-sm');
   UL.live.onState((s) => { $('p5g').className = 'pill-5g' + (s === 'offline' ? ' offline' : s === 'reconnecting' ? ' reconnecting' : ''); });
 

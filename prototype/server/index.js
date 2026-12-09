@@ -26,8 +26,10 @@ const live = require('./live');
 const sim = require('./sim');
 const { seed } = require('./seed');
 const { deviceAuth, DEVICE_KEY } = require('./auth');
+const liveSim = require('./live_sim');
 
 const PORT = Number(process.env.PORT || 8080);
+const SERVER_START_TIME = new Date().toISOString();
 const app = express();
 app.use(express.json());
 
@@ -41,9 +43,14 @@ const syntheticBoxes = new Set(
   dbm.db.prepare('SELECT id FROM boxes').all().map((b) => b.id)
 );
 
+/* ---------- live simulator (off by default, ULIFT_LIVE_SIM=1) ---------- */
+if (process.env.ULIFT_LIVE_SIM === '1') {
+  liveSim.start();
+}
+
 /* ---------- WebSocket hub + 10 s box sweeper ---------- */
 const server = http.createServer(app);
-live.init(server);
+live.init(server, { serverStartTime: SERVER_START_TIME });
 
 setInterval(() => {
   // Refresh synthetic heartbeats (not suppressed, e.g. demo step 3).
@@ -192,10 +199,15 @@ app.get('/api/lifts/:id/full', (req, res) => {
   const box = dbm.db.prepare('SELECT * FROM boxes WHERE lift_id = ? ORDER BY last_heartbeat DESC LIMIT 1').get(lift.id) || null;
   const latestRide = dbm.db.prepare('SELECT * FROM rides WHERE lift_id = ? ORDER BY time DESC LIMIT 1').get(lift.id) || null;
   res.json({
-    lift, trend, forecast_days_left: lift.days_left,
+    // status from the grade (p0 and sensor offline are shown from their own fields)
+    lift: { ...lift, status: ai.deviceStatus(lift, null, true, false) },
+    trend, forecast_days_left: lift.days_left,
     work_orders: wos, proofs,
     box, baselines: ai.getBaselines(lift.id), latest_ride: latestRide,
     risk_leaderboard: ai.riskLeaderboard(lift.id),
+    // Real sensor rides so far: their own normal is learned after baseline_min_samples of them.
+    real_rides: dbm.db.prepare('SELECT COUNT(*) n FROM rides WHERE lift_id = ? AND simulated = 0').get(lift.id).n,
+    baseline_min_samples: ai.BASELINE_MIN_SAMPLES,
     open_p0: !!dbm.getOpenP0(lift.id),
     p0: dbm.getOpenP0(lift.id) || null,
     rider_rides_24h: dbm.riderRidesLast24h(lift.id)
@@ -416,6 +428,106 @@ app.post('/api/alerts/p0/:id/resolve', (req, res) => {
 app.post('/api/alerts/p0/:id/enroute', (req, res) => {
   live.broadcast('p0_update', { alert_id: Number(req.params.id), status: 'enroute' });
   res.json({ id: Number(req.params.id), status: 'enroute' });
+});
+
+/* ---------- kiosk endpoints (human, no device key — demo-grade like /api/lifts) ---------- */
+
+/** GET /api/kiosk/summary — one call for the kiosk header + Pi box card. */
+app.get('/api/kiosk/summary', (req, res) => {
+  const piLiftId = req.query.box || 'TEST-REPLAY-L1';
+  const lifts = dbm.db.prepare('SELECT * FROM lifts').all();
+  const buildingLifts = lifts.filter((l) => l.id !== piLiftId);
+  const liftsInService = buildingLifts.filter((l) => l.stopped === 0).length;
+
+  // Rides today: count of rides since midnight (local time, stored as UTC ISO).
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const ridesToday = dbm.db.prepare('SELECT COUNT(*) n FROM rides WHERE time > ?').get(midnight.toISOString()).n;
+
+  // Open alerts across building lifts.
+  const openAlerts = dbm.db.prepare(`SELECT COUNT(*) n FROM alerts WHERE resolved_at IS NULL`).get().n;
+  const openP0 = dbm.db.prepare(`SELECT COUNT(*) n FROM alerts WHERE level='P0' AND resolved_at IS NULL`).get().n;
+
+  // Next fix due: min days_left across non-null building lifts.
+  const fixLifts = buildingLifts.filter((l) => l.days_left != null && l.stopped === 0);
+  const nextFix = fixLifts.length
+    ? fixLifts.reduce((min, l) => (l.days_left < min.days_left ? l : min))
+    : null;
+
+  // Pi box status from the ?box= lift's box row.
+  const piBox = dbm.db.prepare('SELECT * FROM boxes WHERE lift_id = ? ORDER BY last_heartbeat DESC LIMIT 1').get(piLiftId);
+
+  res.json({
+    building: buildingLifts[0]?.building || 'PPR Sample Heights',
+    lifts_total: buildingLifts.length,
+    lifts_in_service: liftsInService,
+    rides_today: ridesToday,
+    open_alerts: openAlerts,
+    open_p0: openP0,
+    next_fix_days: nextFix ? Math.round(nextFix.days_left) : null,
+    next_fix_lift: nextFix ? nextFix.id : null,
+    pi_lift: piBox ? {
+      id: piLiftId, box_id: piBox.id, online: !!piBox.sensor_online,
+      last_heartbeat: piBox.last_heartbeat, queue_count: piBox.queue_count ?? 0,
+      temp_c: piBox.temp_c
+    } : { id: piLiftId, box_id: null, online: false, last_heartbeat: null, queue_count: 0, temp_c: null },
+    server_version: SERVER_START_TIME,
+    generated_at: dbm.now()
+  });
+});
+
+/** GET /api/kiosk/events?limit=20 — recent events across all lifts for the feed. */
+app.get('/api/kiosk/events', (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 20, 50);
+  const events = [];
+
+  // Recent rides (ride events)
+  const rides = dbm.db.prepare(
+    `SELECT r.*, l.block, l.name FROM rides r JOIN lifts l ON l.id = r.lift_id
+     ORDER BY r.time DESC LIMIT ?`
+  ).all(limit);
+  for (const r of rides) {
+    events.push({
+      time: r.time, lift_id: r.lift_id, type: 'ride',
+      simulated: !!r.simulated,
+      detail: `${r.from_floor ?? '?'}→${r.to_floor ?? '?'}`
+    });
+  }
+
+  // Open P0 alerts
+  const p0s = dbm.db.prepare(
+    `SELECT a.*, l.block FROM alerts a JOIN lifts l ON l.id = a.lift_id
+     WHERE a.level='P0' AND a.resolved_at IS NULL ORDER BY a.created_at DESC LIMIT ?`
+  ).all(limit);
+  for (const a of p0s) {
+    events.push({
+      time: a.created_at, lift_id: a.lift_id, type: 'p0',
+      simulated: a.source !== 'rider',
+      detail: a.reason || 'entrapment'
+    });
+  }
+
+  // Recent work orders
+  const wos = dbm.db.prepare(
+    `SELECT w.*, l.block FROM work_orders w JOIN lifts l ON l.id = w.lift_id
+     ORDER BY w.created_at DESC LIMIT ?`
+  ).all(limit);
+  for (const w of wos) {
+    events.push({
+      time: w.created_at, lift_id: w.lift_id, type: 'workorder',
+      simulated: true,
+      detail: `${w.id} ${w.status}`
+    });
+  }
+
+  // Sort newest first, trim to limit.
+  events.sort((a, b) => b.time.localeCompare(a.time));
+  res.json(events.slice(0, limit));
+});
+
+/** GET /api/version — server start time, for kiosk auto-reload on restart. */
+app.get('/api/version', (req, res) => {
+  res.json({ server_version: SERVER_START_TIME });
 });
 
 /* ---------- static frontends (manager / tech / resident / passport) ---------- */

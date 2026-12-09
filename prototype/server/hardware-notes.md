@@ -1,5 +1,9 @@
 # Hardware contract — Pi 5 box + ESP32-S3 room light/watch
 
+The box side is built: `edge/ulift_box.py` (Pi 5) and `firmware/esp32s3_status` (ESP32-S3). How the two
+sides fit, and the Pi set-up: [docs/hardware-integration.md](../../docs/hardware-integration.md) and
+[edge/README.md](../../edge/README.md).
+
 Backend base URL (laptop demo): `http://<laptop-ip>:8080`. Copy `.env.example` to `.env` and set
 `ULIFT_DEVICE_KEY=<shared-secret>` on the server; put the same value in the firmware config.
 **Never hardcode the key in committed firmware.**
@@ -23,6 +27,12 @@ All device calls send header `X-Device-Key: <shared-secret>`; a wrong/missing ke
 ```
 
 - The MVP box doesn't measure door times / sound dB / battery — send **`null`**, not `0`.
+- **REAL or SIMULATED:** send `"simulated": true` for made-up rides (the box also sends `"label": "SIMULATED"`,
+  which the server accepts too). Real sensor rides are `simulated: false`.
+- **Own normal:** real rides are compared only with a normal learned from real rides (the first 20 of them);
+  until then they are stored and shown ("Learning this box's own normal: n of 20") but not graded. Simulated
+  rides keep using the simulated normal, so a real box never gets graded against made-up numbers.
+- `time` may carry any offset (the Pi sends `+08:00`); the server stores it in UTC.
 - `msg_id` is your idempotency key (e.g. counter or UUID). Retries are safe: a duplicate
   `msg_id` returns `200 {"duplicate": true}` instead of re-inserting. Always retry on timeout —
   the server answers fast (well under 5 s); the AI update runs after the reply.
@@ -49,11 +59,12 @@ All device calls send header `X-Device-Key: <shared-secret>`; a wrong/missing ke
 ## 3. Heartbeat — `POST /api/heartbeat` every 10 s
 
 ```json
-{ "box_id": "box-b-l2", "lift_id": "SAMPLE-B-L2", "fw": "0.3.0",
-  "temp_c": 41, "queue_count": 0, "state": "idle" }
+{ "box_id": "box-b-l2", "lift_id": "SAMPLE-B-L2", "fw": "0.1.0",
+  "temp_c": 41, "queue_count": 0, "state": "idle", "power": null, "battery_pct": null }
 ```
 
-- `queue_count` = rides buffered on the box waiting to send; `state`: `idle | riding | alert | offline_buffer`.
+- `queue_count` = rides buffered on the box waiting to send; `state`: `idle | riding | alert` from the box
+  (the server sets `offline_buffer` itself when the box goes silent).
 - No heartbeat for **30 s** ⇒ the server marks `sensor_online = false` and the dashboards show
   "Sensor offline — lift OK per N rider rides" (never "lift down").
 - Reply: `{"online": true, "server_time": "…"}` — use `server_time` to sanity-check the clock.
@@ -69,8 +80,15 @@ All device calls send header `X-Device-Key: <shared-secret>`; a wrong/missing ke
 - `status` priority: `p0` (open entrapment) → `sensor_offline` (no heartbeat 30 s) →
   grade-based `good | watch | act_now | out_of_service`.
 - **`grade` is always the latest AI grade**, even during P0 or sensor offline.
-- ESP32-S3 mapping: `good` → green · `watch` → amber · `act_now` → red · `out_of_service` → off ·
-  `p0` → fast red blink. Poll every 5–10 s. Payload is <300 bytes — fine with ArduinoJson.
+- ESP32-S3 mapping (as built in `firmware/esp32s3_status`): `good` → green · `watch` → amber ·
+  `act_now` → red · `out_of_service` → dim white · `sensor_offline` → slow blue blink · `p0` → fast red blink.
+  It polls every 2 s and sends the device key (this endpoint asks for it). Payload is <300 bytes.
+
+## Kiosk page — `GET /kiosk/`
+
+A read-only lift-performance board for the Pi's 7-inch screen (800×480, scales to any screen). Options:
+`?lift=` (focus, default `SAMPLE-B-L2`), `?box=` (the lift whose Pi box is shown), `?rotate=20`.
+An open P0 takes the focus. The Pi opens it full screen from `kiosk_url` in `edge/config.toml`.
 
 ## Demo box identity
 

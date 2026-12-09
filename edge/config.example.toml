@@ -1,0 +1,51 @@
+# Copy to edge/config.toml and edit (setup_pi.sh does the copy). edge/config.toml is git-ignored.
+# The device key is NOT stored here: it goes in the environment as ULIFT_DEVICE_KEY (/etc/ulift.env on the Pi).
+
+# The server: Chan's app in prototype/, on a laptop or Tencent Cloud Lighthouse. Port 8080.
+api_base  = "http://192.168.43.10:8080"   # the laptop's address on the phone hotspot, or the Lighthouse address
+source    = "i2c"                         # "i2c" = real sensors on the Pi; "replay" = a made-up lift (SIMULATED),
+                                          #   e.g. for the kiosk demo. A replay always sends to lift TEST-REPLAY-L1 (box replay-box),
+#   whatever lift_id and box_id below say.
+
+# Which lift and which box. The server's demo lift is SAMPLE-B-L2 and its box is box-b-l2:
+# the first real heartbeat from box-b-l2 takes over from the server's stand-in heartbeat.
+# Desk and stairs tests: use lift_id = "TEST-BENCH-L1" and box_id = "bench-box", so test rides
+# never become part of the demo lift's own normal.
+lift_id   = "SAMPLE-B-L2"
+box_id    = "box-b-l2"
+
+# Sensors (docs/hardware.md section 3)
+barometer          = "bmp3xx"             # "bmp3xx" for BMP390/BMP388, "bmp280" for BMP280
+barometer_address  = 0x77                 # 0x76 if i2cdetect shows 76
+gpio               = true                 # LED on GPIO17, TEST button on GPIO27
+sample_hz          = 50
+
+# The lift
+floor_height_m     = 3.0                  # measure one floor of the venue's building if you can
+start_floor        = 0                    # the floor the box is on when the program starts (keep it still for 2 s)
+
+# Ride and entrapment rules
+ride_start_hpa_s   = 0.03                 # pressure change per second that starts a ride (about 0.25 m/s)
+                                          # carrying the box up stairs? try 0.02 and climb without stopping
+ride_stop_hpa_s    = 0.012                # below this for 1.5 s, the ride has stopped
+door_window_s      = 6.0                  # seconds after a stop to measure door jolts before sending the ride
+                                          # (the ride reaches the dashboard after this; lower it for a faster demo)
+entrapment_s       = 60                   # stopped between floors this long -> P0 (if you shorten it on stage, say so)
+between_floors_m   = 0.8                  # this far from a floor level counts as "between floors"
+
+# Network
+heartbeat_s        = 10                   # the server marks the box offline after 30 s without one
+status_poll_s      = 10
+
+# Screen page: http://127.0.0.1:8081/ on the Pi (the server uses 8080). "0.0.0.0" lets a phone on the same
+# hotspot open it, but then anyone on that network can press its TEST buttons: keep that to a private hotspot.
+screen_bind        = "127.0.0.1"
+screen_port        = 8081
+
+queue_db           = "edge/ulift_queue.db"
+
+# Full-screen page on the Pi's display (edge/screen_kiosk.sh opens it when the desktop starts).
+# The box's own page (default), or the website's lift-performance kiosk, for example:
+#   kiosk_url = "http://192.168.43.10:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1"   (kiosk demo, replay box)
+#   kiosk_url = "http://192.168.43.10:8080/kiosk/?lift=SAMPLE-B-L2"                     (real sensors on B2)
+kiosk_url          = "http://127.0.0.1:8081/"

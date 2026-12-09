@@ -8,6 +8,7 @@
  *   5. Fake repair Held; real repair Verified and Grade A restored
  *   6. Days-left forecast works; mechanical leaderboard ranks the right part
  *   7. Resident QR SOS triggers a live P0 and syncs enroute/clear via WebSocket
+ *   8. A real Pi box on a lift with simulated history is compared only with its own normal
  *
  * Fresh temp DB on a dedicated port. Run: npm run test:ai
  */
@@ -160,6 +161,39 @@ async function main() {
   const devAfter = await (await get('/api/lifts/SAMPLE-B-L2', KEY)).json();
   check('device view clears after resolve (grade-based status, open_p0 false)', devAfter.open_p0 === false && devAfter.status !== 'p0');
   ws.close();
+
+  /* ---- 8. real Pi box on a lift with simulated history: like with like ---- */
+  r = await post('/api/demo/reset', {});
+  const before = await (await get('/api/lifts/SAMPLE-B-L2', KEY)).json();
+  const woBefore = dbm.db.prepare('SELECT COUNT(*) n FROM work_orders').get().n;
+  // Real sensor values on a different scale from the seeded "typical" ride. Times are sent the way
+  // the Pi sends them (local +08:00), a few seconds ahead so they are the newest rides on the lift.
+  const t0 = Date.now();
+  const localIso = (ms) => new Date(ms + 8 * 3600e3).toISOString().replace('Z', '+08:00');
+  const realRide = (n) => ({ lift_id: 'SAMPLE-B-L2', source: 'box', msg_id: `ai-real-${n}`, label: 'REAL',
+    time: localIso(t0 + n * 1000),
+    from_floor: 0, to_floor: 3, trip_s: 10.0, top_speed_mps: 1.05, start_jerk: 1.9, stop_jolt: 0.9,
+    shake_rms: 0.095, door_open_s: null, door_close_s: null, door_jolt: 0.9, door_sound_db: null, busy: false });
+  for (let n = 1; n <= 5; n++) await post('/api/rides', realRide(n), KEY);
+  await new Promise((res) => setTimeout(res, 200));
+  const after5 = await (await get('/api/lifts/SAMPLE-B-L2', KEY)).json();
+  check('5 real rides do not change the simulated grade', after5.grade === before.grade, `${before.grade} -> ${after5.grade}`);
+  check('real rides draft no work order before their own normal exists',
+    dbm.db.prepare('SELECT COUNT(*) n FROM work_orders').get().n === woBefore);
+  const full5 = await (await get('/api/lifts/SAMPLE-B-L2/full')).json();
+  check('full view counts real rides and the learning target', full5.real_rides === 5 && full5.baseline_min_samples === 20, `${full5.real_rides}/${full5.baseline_min_samples}`);
+  check('the latest ride is the real one, its +08:00 time stored in UTC', full5.latest_ride && full5.latest_ride.msg_id === 'ai-real-5'
+    && full5.latest_ride.time === new Date(t0 + 5000).toISOString(), full5.latest_ride && full5.latest_ride.time);
+  for (let n = 6; n <= 24; n++) await post('/api/rides', realRide(n), KEY);
+  await new Promise((res) => setTimeout(res, 300));
+  const realBase = dbm.db.prepare(`SELECT normal FROM baselines WHERE lift_id='SAMPLE-B-L2' AND origin='real' AND metric='start_jerk'`).get();
+  check('after 20 real rides the box has its own normal', realBase && Math.abs(realBase.normal - 1.9) < 1e-9, JSON.stringify(realBase));
+  const after24 = await (await get('/api/lifts/SAMPLE-B-L2', KEY)).json();
+  check('a real ride at its own normal still leaves the grade alone', after24.grade === before.grade, `${before.grade} -> ${after24.grade}`);
+  check('24 healthy real rides draft no work order', dbm.db.prepare('SELECT COUNT(*) n FROM work_orders').get().n === woBefore);
+  r = await post('/api/rides', { ...realRide(25), msg_id: 'ai-label-sim', label: 'SIMULATED' }, KEY);
+  const labelled = dbm.db.prepare(`SELECT simulated FROM rides WHERE msg_id = 'ai-label-sim'`).get();
+  check('label SIMULATED is stored as simulated', labelled && labelled.simulated === 1);
 
   /* ---- reset leaves clean state ---- */
   r = await post('/api/demo/reset', {});

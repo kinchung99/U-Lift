@@ -2,7 +2,7 @@
 
 The U-Lift Box is a **Raspberry Pi with three cheap sensors** that sits on the lift car's roof. It feels every ride, works out the lift's "fingerprint" itself, and sends a small summary over U Mobile 5G.
 
-[← Back to README](../README.md)
+[← Back to README](../README.md) · How the box plugs into the AI and website: [hardware-integration.md](hardware-integration.md)
 
 <img src="../assets/ulift-box.svg" alt="Inside the U-Lift Box" width="100%">
 
@@ -102,7 +102,7 @@ print("pressure (hPa):", bmp.pressure)
 
 ## 5. What the Pi software does
 
-To build with CodeBuddy; this is the plan, not finished code.
+This is the full design. A first working version is in [`edge/`](../edge/README.md), written with Claude (not CodeBuddy). What it does and doesn't do yet: [hardware-integration.md §8](hardware-integration.md#8-for-khaled-the-pi-5-box).
 
 ```text
 every 20 ms (50 times a second):

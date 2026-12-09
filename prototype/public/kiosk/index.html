@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U-Lift kiosk: lift performance</title>
+  <!-- Kiosk v2: live building view for the Pi 5's 7-inch 800×480 touch screen.
+       Options: ?lift=SAMPLE-B-L2 (focus lift) · ?box=TEST-REPLAY-L1 (Pi box lift)
+                ?rotate=12 (auto-rotate every 12 s; default) · ?rotate=0 (off)
+                ?theme=dark (dark background, no white bands) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style id="kiosk-style">
+    /* ---- light theme (default) ---- */
+    :root {
+      --ks-bg: #F5F5F7;
+      --ks-card: #FFFFFF;
+      --ks-ink: #2B2B2B;
+      --ks-body: #4D4D4D;
+      --ks-muted: #757575;
+      --ks-line: #E6E6E6;
+      --ks-orange: #FF7300;
+      --ks-good: #087F1C;
+      --ks-watch: #B8860B;
+      --ks-act: #C62F30;
+      --ks-pi-bg: #FFF9F1;
+      --ks-pulse: rgba(255,115,0,.25);
+    }
+    /* ---- dark theme (?theme=dark) ---- */
+    body.dark {
+      --ks-bg: #0B0B0B;
+      --ks-card: #1A1A1A;
+      --ks-ink: #E8E8E8;
+      --ks-body: #B0B0B0;
+      --ks-muted: #888;
+      --ks-line: #333;
+      --ks-orange: #FF7300;
+      --ks-good: #2BD14A;
+      --ks-watch: #FBB315;
+      --ks-act: #FF4B4C;
+      --ks-pi-bg: #1E1A14;
+      --ks-pulse: rgba(255,115,0,.35);
+    }
+
+    html, body { height: 100%; overflow: hidden; margin: 0; }
+    body.kiosk { background: var(--ks-bg); cursor: default; font-family: var(--ul-font); }
+    body.kiosk.dark { background: var(--ks-bg); }
+
+    #stage {
+      position: absolute; left: 0; top: 0; width: 800px; height: 480px;
+      transform-origin: 0 0;
+      display: flex; flex-direction: column; gap: 4px; padding: 6px 8px;
+      background: var(--ks-bg);
+    }
+
+    /* ---- header (34px) ---- */
+    .k-head { display: flex; align-items: center; gap: 8px; height: 34px; flex: none; }
+    .k-logo { color: var(--ks-orange); font-weight: 800; font-size: 18px; letter-spacing: -.3px; }
+    .k-title { font-weight: 700; color: var(--ks-ink); font-size: 13px; }
+    .k-sub { color: var(--ks-muted); font-size: 11px; }
+    .k-nums { display: flex; gap: 10px; margin-left: 6px; }
+    .k-num { font-size: 11px; color: var(--ks-body); white-space: nowrap; }
+    .k-num b { color: var(--ks-ink); font-weight: 800; font-size: 13px; }
+    .k-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .k-clock { font-weight: 800; color: var(--ks-ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+    .k-off-badge { display: none; background: var(--ks-ink); color: #fff; font-size: 10px; font-weight: 600;
+             border-radius: 6px; padding: 3px 8px; }
+    .k-off-badge.show { display: block; }
+    .sim-tag { font-size: 9px; font-weight: 800; color: var(--ks-orange); border: 1px solid var(--ks-orange);
+               border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+    .live-dot { font-size: 10px; font-weight: 700; }
+    .live-dot.reconnecting { color: var(--ks-watch); }
+    .live-dot.offline { color: var(--ks-act); }
+    .live-dot:not(.reconnecting):not(.offline) { color: var(--ks-good); }
+    .live-dot:not(.reconnecting):not(.offline)::before { content: '● '; }
+
+    /* ---- P0 banner (28px, only when open) ---- */
+    .k-p0 { display: none; align-items: center; gap: 8px; background: var(--ks-act); color: #fff;
+            border-radius: 8px; padding: 5px 10px; font-weight: 800; font-size: 13px; flex: none; height: 28px;
+            animation: k-pulse 1.4s infinite; }
+    .k-p0.show { display: flex; }
+    .k-p0 small { font-weight: 600; font-size: 11px; margin-left: auto; opacity: .95; }
+    @keyframes k-pulse { 0%,100% { opacity: 1; } 50% { opacity: .7; } }
+
+    /* ---- main grid ---- */
+    .k-main { flex: 1; display: grid; grid-template-columns: 210px 1fr; gap: 6px; min-height: 0; }
+
+    /* ---- left column: tiles + Pi box ---- */
+    .k-left { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+    .k-tiles-card { background: var(--ks-card); border: 1px solid var(--ks-line); border-radius: 10px;
+                    padding: 6px; flex: 1; min-height: 0; overflow: hidden; }
+    .k-h { font-size: 9px; font-weight: 700; color: var(--ks-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+    .k-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+    .lt { position: relative; display: flex; flex-direction: column; border: 1.5px solid var(--ks-line);
+          border-radius: 8px; padding: 3px; background: var(--ks-card); min-height: 52px; cursor: pointer;
+          transition: border-color .15s; touch-action: manipulation; }
+    .lt:active { transform: scale(.96); }
+    .lt.focus { border-color: var(--ks-orange); border-width: 2px; }
+    .lt.p0 { border-color: var(--ks-act); animation: k-pulse 1.4s infinite; }
+    .lt.pulse-ride { animation: k-ride-pulse .6s ease-out; }
+    @keyframes k-ride-pulse {
+      0% { box-shadow: 0 0 0 0 var(--ks-pulse); border-color: var(--ks-orange); }
+      100% { box-shadow: 0 0 0 8px transparent; }
+    }
+    .lt-top { display: flex; align-items: center; gap: 3px; }
+    .lt .g { width: 18px; height: 18px; border-radius: 4px; display: grid; place-items: center; color: #fff;
+             font-weight: 800; font-size: 11px; flex: none; }
+    .lt .nm { font-weight: 800; color: var(--ks-ink); font-size: 11px; line-height: 1; }
+    .lt .dr { font-size: 9px; color: var(--ks-body); line-height: 1; }
+    .lt .ago { font-size: 8px; color: var(--ks-muted); line-height: 1; }
+    .lt .spk { height: 16px; margin-top: 2px; }
+    .lt .spk svg { width: 100%; height: 16px; }
+
+    /* ---- Pi box card ---- */
+    .k-pi-card { background: var(--ks-pi-bg); border: 1px solid var(--ks-line); border-radius: 10px;
+                 padding: 5px 6px; flex: none; }
+    .k-pi-card .k-h { color: var(--ks-orange); }
+    .k-pi-card .pi-id { font-weight: 800; font-size: 10px; color: var(--ks-ink); }
+    .k-pi-card .pi-status { font-size: 10px; color: var(--ks-body); line-height: 1.3; }
+    .k-pi-card .pi-label { font-size: 8px; color: var(--ks-muted); font-weight: 600; }
+    .k-pi-card .pi-online { color: var(--ks-good); font-weight: 800; }
+    .k-pi-card .pi-offline { color: var(--ks-act); font-weight: 800; }
+
+    /* ---- right column: focus panel ---- */
+    .k-focus { background: var(--ks-card); border: 1px solid var(--ks-line); border-radius: 10px;
+               padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+    .k-ft { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: none; }
+    .k-ft .nm { font-weight: 800; font-size: 15px; color: var(--ks-ink); }
+    .k-ft .gr { font-weight: 700; font-size: 12px; color: var(--ks-ink); }
+    .k-ft .dl { font-size: 11px; color: var(--ks-muted); margin-left: auto; text-align: right; }
+    .pill { font-size: 9px; font-weight: 800; border-radius: 10px; padding: 1px 6px; }
+    .pill-good { background: var(--ks-good); color: #fff; }
+    .pill-watch { background: var(--ks-watch); color: #fff; }
+    .pill-act { background: var(--ks-act); color: #fff; }
+    .pill-out { background: var(--ks-ink); color: #fff; }
+    .pill-neutral { background: var(--ks-muted); color: #fff; }
+    .pill-p0 { background: var(--ks-act); color: #fff; }
+
+    /* grade legend */
+    .k-legend { display: flex; gap: 10px; align-items: center; font-size: 9px; color: var(--ks-body);
+                padding: 2px 8px; flex: none; }
+    .lg { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px;
+          border-radius: 4px; font-size: 8px; font-weight: 800; color: #fff; margin-right: 2px; }
+    .lg-a { background: var(--ks-good); }
+    .lg-b { background: var(--ks-watch); }
+    .lg-c { background: var(--ks-watch); }
+    .lg-d { background: var(--ks-act); }
+    .lg-e { background: #888; }
+
+    .k-chart { flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .k-chart svg { width: 100% !important; height: auto !important; max-height: 165px; }
+
+    .k-bottom-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; flex: none; }
+    .k-mini { background: var(--ks-card); border: 1px solid var(--ks-line); border-radius: 8px; padding: 4px 6px; min-height: 0; }
+    .k-mini .k-h { margin-bottom: 2px; }
+    .k-mini .v { font-weight: 800; color: var(--ks-ink); font-size: 11px; line-height: 1.2; }
+    .k-mini .s { font-size: 9px; color: var(--ks-body); line-height: 1.25; }
+    .k-mini .risk { font-size: 10px; color: var(--ks-ink); font-weight: 600; }
+    .k-mini .action { font-size: 9px; color: var(--ks-orange); font-weight: 600; }
+
+    /* ---- event feed ---- */
+    .k-feed { height: 86px; overflow: hidden; background: var(--ks-card); border: 1px solid var(--ks-line);
+              border-radius: 8px; padding: 4px 6px; flex: none; display: flex; flex-direction: column; }
+    .k-feed-list { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 0; }
+    .k-feed-row { font-size: 10px; color: var(--ks-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                 line-height: 16px; height: 16px; flex: none; }
+    .k-feed-row b { color: var(--ks-ink); }
+    .k-tag { font-size: 8px; font-weight: 800; border-radius: 3px; padding: 0 3px; margin-left: 2px; }
+    .k-tag.sim { border: 1px solid var(--ks-line); color: var(--ks-muted); }
+    .k-tag.real { background: var(--ks-ink); color: #fff; }
+    .k-wait { color: var(--ks-muted); font-size: 11px; }
+    .k-offline-text { color: var(--ks-act); font-weight: 700; font-size: 11px; }
+
+    /* ---- drift bar (tile sparkline fallback) ---- */
+    .drift-bar { height: 4px; background: var(--ks-line); border-radius: 2px; overflow: hidden; margin-top: 2px; }
+    .drift-fill { height: 100%; border-radius: 2px; transition: width .3s; }
+
+    /* ---- touch mode indicator ---- */
+    .k-mode { font-size: 9px; color: var(--ks-orange); font-weight: 700; margin-left: 4px; }
+  </style>
+</head>
+<body class="kiosk">
+  <div id="stage">
+    <div class="k-head">
+      <span class="k-logo">U-Lift</span>
+      <div>
+        <div class="k-title">Lift performance</div>
+        <div class="k-sub" id="k-building">Connecting…</div>
+      </div>
+      <div class="k-nums" id="k-nums"></div>
+      <div class="k-right">
+        <span class="k-off-badge" id="k-off">Offline · cached</span>
+        <span class="sim-tag">SIMULATED DATA</span>
+        <span class="live-dot" data-live>Connecting…</span>
+        <span class="k-clock" id="k-clock">--:--</span>
+      </div>
+    </div>
+    <div class="k-p0" id="k-p0"></div>
+    <div class="k-legend">
+      <span><span class="lg lg-a">A</span> Good</span>
+      <span><span class="lg lg-b">B</span> Good</span>
+      <span><span class="lg lg-c">C</span> Watch</span>
+      <span><span class="lg lg-d">D</span> Act now</span>
+      <span><span class="lg lg-e">E</span> Out of service</span>
+    </div>
+    <div class="k-main">
+      <section class="k-left">
+        <div class="k-tiles-card">
+          <div class="k-h">Building <span id="k-mode" class="k-mode"></span></div>
+          <div class="k-grid" id="k-grid"><div class="k-wait">Waiting…</div></div>
+        </div>
+        <div class="k-pi-card" id="k-pi-card">
+          <div class="k-h">Pi box</div>
+          <div class="k-wait">Waiting…</div>
+        </div>
+      </section>
+      <section class="k-focus" id="k-focus">
+        <div class="k-wait">Waiting for the server…</div>
+      </section>
+    </div>
+    <div class="k-feed" id="k-feed">
+      <div class="k-h">Event feed</div>
+      <div class="k-feed-list" id="k-feed-list"><span class="k-wait">No events yet</span></div>
+    </div>
+  </div>
+  <script src="/shared/api.js"></script>
+  <script src="/shared/live.js"></script>
+  <script src="/shared/charts.js"></script>
+  <script src="/kiosk/kiosk.js"></script>
+</body>
+</html>

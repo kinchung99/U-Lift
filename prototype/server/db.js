@@ -77,9 +77,10 @@ CREATE TABLE IF NOT EXISTS baselines (
   lift_id   TEXT NOT NULL REFERENCES lifts(id),
   busy      INTEGER NOT NULL,
   metric    TEXT NOT NULL,
+  origin    TEXT NOT NULL DEFAULT 'sim',   -- 'sim' (simulated rides) | 'real' (real sensors)
   normal    REAL NOT NULL,
   samples   INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (lift_id, busy, metric)
+  PRIMARY KEY (lift_id, busy, metric, origin)
 );
 
 CREATE TABLE IF NOT EXISTS alerts (
@@ -105,6 +106,19 @@ CREATE INDEX IF NOT EXISTS idx_alerts_lift ON alerts(lift_id, resolved_at);
 -- SOS metadata (added after the hackathon MVP): safe on older DBs.
 `);
 try { db.exec(`ALTER TABLE alerts ADD COLUMN sos_type TEXT`); } catch {}
+// Baselines keyed by origin (added with the real Pi box): rebuild an older table in place.
+if (!db.prepare('PRAGMA table_info(baselines)').all().some((c) => c.name === 'origin')) {
+  db.exec(`BEGIN;
+    CREATE TABLE baselines_v2 (
+      lift_id TEXT NOT NULL REFERENCES lifts(id), busy INTEGER NOT NULL, metric TEXT NOT NULL,
+      origin TEXT NOT NULL DEFAULT 'sim', normal REAL NOT NULL, samples INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (lift_id, busy, metric, origin));
+    INSERT INTO baselines_v2 (lift_id, busy, metric, origin, normal, samples)
+      SELECT lift_id, busy, metric, 'sim', normal, samples FROM baselines;
+    DROP TABLE baselines;
+    ALTER TABLE baselines_v2 RENAME TO baselines;
+    COMMIT;`);
+}
 try { db.exec(`ALTER TABLE alerts ADD COLUMN has_oku INTEGER`); } catch {}
 db.exec(`
 CREATE TABLE IF NOT EXISTS work_orders (
@@ -183,15 +197,20 @@ function insertRide(r) {
      start_jerk, stop_jolt, shake_rms, door_open_s, door_close_s, door_jolt,
      door_sound_db, busy, simulated)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  // One clock for every client: the Pi sends local time with an offset (+08:00), the seed
+  // and the apps send UTC. Store UTC so day buckets and "latest ride" sort correctly.
+  const time = r.time ? new Date(r.time).toISOString() : now();
+  // Simulated rides may say so with `simulated: true` or `label: "SIMULATED"` (the Pi box).
+  const simulated = r.simulated != null ? !!r.simulated : r.label === 'SIMULATED';
   // Every nullable sensor field passes through untouched: null stays null.
   const info = stmt.run(
-    r.msg_id ?? null, r.lift_id, r.source, r.time || now(),
+    r.msg_id ?? null, r.lift_id, r.source, time,
     r.from_floor ?? null, r.to_floor ?? null, r.trip_s ?? null, r.top_speed_mps ?? null,
     r.start_jerk ?? null, r.stop_jolt ?? null, r.shake_rms ?? null,
     r.door_open_s ?? null, r.door_close_s ?? null, r.door_jolt ?? null,
-    r.door_sound_db ?? null, r.busy ? 1 : 0, r.simulated ? 1 : 0
+    r.door_sound_db ?? null, r.busy ? 1 : 0, simulated ? 1 : 0
   );
-  db.prepare('UPDATE lifts SET last_ride_at = ? WHERE id = ?').run(r.time || now(), r.lift_id);
+  db.prepare('UPDATE lifts SET last_ride_at = ? WHERE id = ?').run(time, r.lift_id);
   return { id: info.lastInsertRowid, duplicate: false };
 }
 

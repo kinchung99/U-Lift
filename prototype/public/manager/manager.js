@@ -36,7 +36,7 @@
   function render() {
     renderSidebar();
     const heads = {
-      building: ['Building View', '12 lifts · 6 blocks · live over 5G'], lift: ['Lift Hardware', 'Pi box heartbeat, ride fingerprint, risk rank, forecast'],
+      building: ['Building View', '12 lifts · 6 blocks · live'], lift: ['Lift Hardware', 'Pi box heartbeat, ride fingerprint, risk rank, forecast'],
       repairs: ['Repairs & Proof', 'Pay only for repairs the readings prove'], reports: ['Reports', 'Resident reports + weekly WorkBuddy summary'],
       residents: ['Residents', 'Elderly / OKU priority and 3-language notices'], fiveg: ['5G & Safety', 'ULTRA5G priority, listen-only, PDPA']
     };
@@ -66,11 +66,19 @@
       state.p0 = open ? { ...open, between_floors: open.between_floors ? JSON.parse(open.between_floors) : null } : null;
     } catch {}
   }
-  function baseMap(busy) {
-    const m = {};
-    (state.full?.baselines || []).forEach((b) => { if (b.busy === busy) m[b.metric] = b.normal; });
-    (state.full?.baselines || []).forEach((b) => { if (!(b.metric in m)) m[b.metric] = b.normal; });
+  // Like with like: a real ride is compared with the normal learned from real rides only.
+  function baseMap(busy, origin = 'sim') {
+    const m = {}, rows = (state.full?.baselines || []).filter((b) => (b.origin || 'sim') === origin);
+    rows.forEach((b) => { if (b.busy === busy) m[b.metric] = b.normal; });
+    rows.forEach((b) => { if (!(b.metric in m)) m[b.metric] = b.normal; });
     return m;
+  }
+  const originOfRide = (ride) => (ride && !ride.simulated ? 'real' : 'sim');
+  // A real box with no normal yet: show its raw readings and how far the learning has got.
+  function learningNote(ride, f) {
+    const need = f.baseline_min_samples || 20, have = Math.min(f.real_rides || 0, need);
+    return `<p class="small">Learning this box's own normal: <b>${have} of ${need}</b> real rides. The AI grades it after that.</p>
+      <div class="muted small">Start jerk ${fmt(ride.start_jerk)} · stop jolt ${fmt(ride.stop_jolt)} · shake ${fmt(ride.shake_rms)} · door jolt ${fmt(ride.door_jolt)} · top speed ${fmt(ride.top_speed_mps, ' m/s')}</div>`;
   }
   const ratio = (v, b) => (v == null || !b ? null : v / b);
   const selectedLift = () => state.lifts.find((l) => l.id === state.selected);
@@ -125,7 +133,8 @@
     const f = state.full; if (!f) { $('sec').innerHTML = '<div class="card">Loading…</div>'; return; }
     const l = f.lift, box = f.box, ride = f.latest_ride;
     const ago = box && box.last_heartbeat ? Math.round((Date.now() - Date.parse(box.last_heartbeat)) / 1000) : null;
-    const base = baseMap(ride && ride.busy ? 1 : 0);
+    const base = baseMap(ride && ride.busy ? 1 : 0, originOfRide(ride));
+    const learning = !!ride && originOfRide(ride) === 'real' && !Object.keys(base).length;
     const fp = ride ? [['Start jerk', 'start_jerk'], ['Stop jolt', 'stop_jolt'], ['Shake (RMS)', 'shake_rms'], ['Door jolt', 'door_jolt'], ['Top speed', 'top_speed_mps']]
       .map(([label, k]) => ({ label, ratio: ratio(ride[k], base[k]) })) : [];
     const SUBS = [['risk', 'Hardware & Risk Rank', 'layers'], ['forecast', 'AI Wear Forecast', 'chart'], ['signals', 'Signals & 3-Way Check', 'activity'], ['rides', 'Live Rides (Pi vs QR)', 'elevator']];
@@ -145,7 +154,7 @@
             ${!box.sensor_online ? `<div class="card-highlight mt8" style="padding:10px"><div class="small" style="font-weight:700">${i('users', 'ic ic-sm')} Sensor offline — lift OK per ${f.rider_rides_24h} rider rides</div></div>` : ''}`
           : '<p class="muted small">No box fitted — rider phones only.</p>'}</div>
         <div class="card"><div class="between mb8"><h3>${i('activity')} Latest ride fingerprint</h3>${ride ? realSim(ride.simulated) : ''}</div>
-          ${ride ? `${C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Roof Pi box · 5G' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div>` : '<p class="muted small">No rides yet.</p>'}</div>
+          ${ride ? `${learning ? learningNote(ride, f) : C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Pi box' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div>` : '<p class="muted small">No rides yet.</p>'}</div>
       </div>
       <div class="subtabs">${SUBS.map(([k, label, ic]) => `<button class="subtab ${state.sub === k ? 'active' : ''}" data-sub="${k}">${i(ic, 'ic ic-sm')} ${label}</button>`).join('')}</div>
       <div id="sub-body"></div>`;
@@ -214,7 +223,7 @@
     UL.api.get(`/api/lifts/${state.selected}/rides?days=2`).then(({ data }) => {
       const rows = data.filter((r) => state.rideFilter === 'all' || r.source === state.rideFilter).slice(-12).reverse();
       $('ride-list').innerHTML = rows.map((r) => `
-        <div class="ride"><div class="rh"><span class="src ${r.source}">${i(r.source === 'box' ? 'chip' : 'qr', 'ic ic-sm')}${r.source === 'box' ? 'Pi Box · 5G' : 'Rider QR'}</span>
+        <div class="ride"><div class="rh"><span class="src ${r.source}">${i(r.source === 'box' ? 'chip' : 'qr', 'ic ic-sm')}${r.source === 'box' ? 'Pi box' : 'Rider QR'}</span>
           ${r.simulated ? '<span class="pill pill-sim">SIM</span>' : '<span class="pill pill-real">REAL</span>'}<span class="muted small" style="margin-left:auto">${new Date(r.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
           <div class="metrics">${r.source === 'box'
             ? [['Speed', fmt(r.top_speed_mps, 'm/s')], ['Door jolt', fmt(r.door_jolt)], ['Mic / sound', fmt(r.door_sound_db, 'dB')], ['Box temp', f.box && f.box.temp_c != null ? f.box.temp_c + ' °C' : '—']]

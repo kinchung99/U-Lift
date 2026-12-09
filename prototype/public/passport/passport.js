@@ -23,7 +23,7 @@
     const d = state.data;
     $('title').textContent = t('passport_title');
     $('lang-chips').innerHTML = UL.i18n.chips();
-    $('p5g').innerHTML = `${i('signal', 'ic ic-sm')} 5G`;
+    $('p5g').innerHTML = `${i('signal', 'ic ic-sm')} Live`;
     if (!d) { $('view').innerHTML = '<div class="card">Loading…</div>'; return; }
     const ctx = `{liftId:'${state.lift ? state.lift.id : 'SAMPLE-B-L2'}',code:'${code}',name:'${d.name}',block:'${d.block}'}`;
     $('view').innerHTML = `

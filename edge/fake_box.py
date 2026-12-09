@@ -58,6 +58,7 @@ def make_ride(msg_id, lift, mode, tick):
         'door_jolt': jitter(0.42 * door_mult) if mode == 'wear' else None,
         'door_sound_db': None,
         'busy': mode == 'rush',
+        'simulated': True,  # made-up rides: the dashboards tag them SIMULATED
     }
 
 

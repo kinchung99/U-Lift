@@ -16,6 +16,8 @@ What to build for each user, the data behind it, and how WorkBuddy plugs in. The
 
 ## 2. Screens
 
+What the dashboard shows from the Pi box (heartbeat, rides tagged REAL or SIMULATED, latest ride against its own normal, P0): [hardware-integration.md §5](hardware-integration.md#5-what-the-website-shows).
+
 ### Residents
 
 <img src="../assets/screens/residents.png" alt="Resident screens" width="100%">
@@ -83,8 +85,9 @@ A full ride summary example is in [hardware.md](hardware.md#5-what-the-pi-softwa
 |---|---|---|---|
 | `POST` | `/api/rides` | Pi box, rider app | Saves a ride summary |
 | `POST` | `/api/alerts/p0` | Pi box | Emergency, pushed to the technician at once |
+| `POST` | `/api/heartbeat` | Pi box, every 10 s | Marks the box online. No heartbeat for 30 s = "sensor offline" |
 | `GET` | `/api/lifts?building=…` | Dashboard | All lifts with grade and status |
-| `GET` | `/api/lifts/{id}` | All apps | One lift: grade, trend, forecast, open work orders |
+| `GET` | `/api/lifts/{id}` | All apps, Pi screen, ESP32-S3 | One lift: grade, `status`, `open_p0`, trend, forecast, open work orders |
 | `GET` | `/api/lifts/{id}/rides?days=30` | Dashboard | Rides for the trend chart |
 | `POST` | `/api/workorders/{id}/approve` | Technician, WorkBuddy (after a person confirms) | Books the fix |
 | `POST` | `/api/workorders/{id}/fixed` | Technician | Starts the repair check |
@@ -92,6 +95,8 @@ A full ride summary example is in [hardware.md](hardware.md#5-what-the-pi-softwa
 | `POST` | `/api/reports` | Lift Passport | Voice or text problem report |
 | `GET` | `/p/{lift_code}` | Anyone (QR) | Public Lift Passport page |
 | `WS` | `/ws` | Dashboard, technician app | Live rides and P0 alerts |
+
+The hardware side of this contract (device key, JSON, status codes, duplicate rides) is in [hardware-integration.md §6](hardware-integration.md#6-the-contract-in-detail). What the server does for the box: [§4](hardware-integration.md#4-the-server-side-chans-prototype).
 
 Suggested stack (pick what the team knows): a Python API (e.g. FastAPI) with SQLite or PostgreSQL on **Tencent Cloud Lighthouse**, a plain HTML/JS or React front end, and a PWA for phones.
 

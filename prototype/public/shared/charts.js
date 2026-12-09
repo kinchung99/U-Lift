@@ -7,7 +7,7 @@ UL.charts = (function () {
   const O = '#FF7300', INK = '#2B2B2B', MUTED = '#757575', LINE = '#E6E6E6';
   const GOOD = '#0AAC23', WATCH = '#FBB315', ACT = '#DC3C3D';
 
-  function trend(series, { width = 640, height = 220, forecastDays = null, simulated = true } = {}) {
+  function trend(series, { width = 640, height = 220, forecastDays = null, simulated = true, fontScale = 1 } = {}) {
     if (!series.length) return '<p class="muted small">No trend data yet.</p>';
     const pad = { l: 36, r: 12, t: 10, b: 24 };
     const w = width - pad.l - pad.r, h = height - pad.t - pad.b;
@@ -18,7 +18,7 @@ UL.charts = (function () {
     const band = (a, b, fill, label) => {
       const y1 = y(Math.min(b, maxY)), y2 = y(a);
       return `<rect x="${pad.l}" y="${Math.min(y1, y2)}" width="${w}" height="${Math.abs(y1 - y2)}" fill="${fill}" opacity="0.12"/>` +
-        `<text x="${pad.l + 4}" y="${Math.min(y1, y2) + 12}" font-size="9" fill="${MUTED}">${label}</text>`;
+        `<text x="${pad.l + 4}" y="${Math.min(y1, y2) + 12 * fontScale}" font-size="${9 * fontScale}" fill="${MUTED}">${label}</text>`;
     };
     const line = series.map((p, k) => `${x(k)},${y(p.ratio)}`).join(' ');
     let fc = '';
@@ -26,18 +26,18 @@ UL.charts = (function () {
     if (forecastDays != null && series.length > 1) {
       const fx = Math.min(x(series.length - 1) + Math.min(forecastDays, 14) * (w / Math.max(series.length - 1, 1)), pad.l + w);
       fc = `<line x1="${x(series.length - 1)}" y1="${y(last.ratio)}" x2="${fx}" y2="${y(2.0)}" stroke="${O}" stroke-width="2" stroke-dasharray="5 4"/>
-        <text x="${pad.l + w - 150}" y="${y(2.0) - 6}" font-size="11" fill="${INK}" font-weight="600">reaches fix-now in ~${Math.round(forecastDays)} days</text>`;
+        <text x="${pad.l + w - 150 * fontScale}" y="${y(2.0) - 6}" font-size="${11 * fontScale}" fill="${INK}" font-weight="600">reaches fix-now in ~${Math.round(forecastDays)} days</text>`;
     }
     const step = Math.ceil(series.length / 6);
     return `<svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto" role="img" aria-label="Drift trend">
-      ${band(1.3, maxY, ACT, 'fix now')}${band(1.15, 1.3, WATCH, 'watch')}${band(minY, 1.15, GOOD, 'normal')}
+      ${band(2.0, maxY, ACT, 'fix now')}${band(1.3, 2.0, WATCH, 'watch')}${band(minY, 1.3, GOOD, 'normal')}
       <line x1="${pad.l}" y1="${y(1)}" x2="${pad.l + w}" y2="${y(1)}" stroke="${MUTED}" stroke-width="1.5" stroke-dasharray="6 4"/>
-      <text x="${pad.l - 30}" y="${y(1) + 4}" font-size="10" fill="${MUTED}">1.0×</text>
+      <text x="${pad.l - 30}" y="${y(1) + 4}" font-size="${10 * fontScale}" fill="${MUTED}">1.0×</text>
       <polyline points="${line}" fill="none" stroke="${O}" stroke-width="2.5"/>
       <circle cx="${x(series.length - 1)}" cy="${y(last.ratio)}" r="4" fill="${O}"/>
       ${fc}
-      ${series.map((p, k) => k % step === 0 ? `<text x="${x(k) - 16}" y="${height - 6}" font-size="9" fill="${MUTED}">${p.day.slice(5)}</text>` : '').join('')}
-      ${simulated ? `<text x="${pad.l + w - 90}" y="${pad.t + 12}" font-size="10" fill="${MUTED}" font-style="italic">Simulated data</text>` : ''}
+      ${series.map((p, k) => k % step === 0 ? `<text x="${x(k) - 16}" y="${height - 6}" font-size="${9 * fontScale}" fill="${MUTED}">${p.day.slice(5)}</text>` : '').join('')}
+      ${simulated ? `<text x="${pad.l + w - 90 * fontScale}" y="${pad.t + 12 * fontScale}" font-size="${10 * fontScale}" fill="${MUTED}" font-style="italic">Simulated data</text>` : ''}
     </svg>`;
   }
 
