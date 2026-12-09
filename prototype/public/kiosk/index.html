@@ -176,6 +176,15 @@
     .drift-bar { height: 4px; background: var(--ks-line); border-radius: 2px; overflow: hidden; margin-top: 2px; }
     .drift-fill { height: 100%; border-radius: 2px; transition: width .3s; }
 
+    /* ---- AI attribution ---- */
+    .k-ai { display: inline-flex; align-items: center; gap: 3px; font-size: 8.5px; font-weight: 800;
+            color: var(--ks-orange); border: 1px solid var(--ks-orange); border-radius: 4px;
+            padding: 1px 4px; white-space: nowrap; letter-spacing: .02em; }
+    .k-ai .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ks-orange); }
+    .k-ai-by { font-size: 8px; color: var(--ks-muted); font-weight: 600; white-space: nowrap; }
+    .k-ai-src { font-size: 8px; color: var(--ks-muted); font-weight: 600; }
+    .k-ai-src b { color: var(--ks-body); }
+
     /* ---- touch mode indicator ---- */
     .k-mode { font-size: 9px; color: var(--ks-orange); font-weight: 700; margin-left: 4px; }
   </style>
@@ -190,6 +199,7 @@
       </div>
       <div class="k-nums" id="k-nums"></div>
       <div class="k-right">
+        <span class="k-ai" title="The U-Lift AI engine was built with CodeBuddy"><span class="dot"></span>AI by CodeBuddy</span>
         <span class="k-off-badge" id="k-off">Offline · cached</span>
         <span class="sim-tag">SIMULATED DATA</span>
         <span class="live-dot" data-live>Connecting…</span>

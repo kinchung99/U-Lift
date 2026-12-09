@@ -324,13 +324,14 @@
         <span class="nm">Block ${esc(l.block)} · ${esc(l.name)}</span>
         ${pill(l.status)}
         <span class="gr">Grade ${esc(l.grade)} · ${x2(l.drift_ratio)}×</span>
+        <span class="k-ai" title="Grade, forecast and risk call come from the U-Lift AI engine"><span class="dot"></span>AI</span>
         <span class="dl">${daysTxt}${simTxt}</span>
       </div>
       <div class="k-chart">${(f.trend || []).length >= 3
         ? UL.charts.trend(f.trend.slice(-30), { width: 620, height: 158, forecastDays: stable ? null : l.days_left, simulated: trendSimLabel, fontScale: 0.78 })
         : '<div class="k-wait">No trend yet</div>'}</div>
       <div class="k-bottom-row">
-        <div class="k-mini"><div class="k-h">Top risk</div>${riskHtml}</div>
+        <div class="k-mini"><div class="k-h">Top risk</div>${riskHtml}<div class="k-ai-src">called by <b>AI</b></div></div>
         <div class="k-mini"><div class="k-h">Box</div>${boxHtml}</div>
         <div class="k-mini"><div class="k-h">Latest ride</div>${rideHtml}</div>
       </div>`;
