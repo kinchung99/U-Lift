@@ -41,19 +41,30 @@ UL.tech = (function () {
       state.sibling = sib ? (await UL.api.get(`/api/lifts/${sib}/full`)).data : null;
       // If a P0 is open but we missed the WebSocket event (page opened after
       // the alert, or the socket dropped), restore it from the API so the
-      // "Clear P0" button works.
-      if (!state.p0 && state.full.p0) showP0({
-        alert_id: state.full.p0.id,
-        lift_id: state.full.p0.lift_id,
-        reason: state.full.p0.reason,
-        between_floors: state.full.p0.between_floors ? JSON.parse(state.full.p0.between_floors) : null,
-        car_power: state.full.p0.car_power,
-        phones_in_car: state.full.p0.phones_in_car,
-        own_alarm: !!state.full.p0.own_alarm,
-        sos_type: state.full.p0.sos_type,
-        has_oku: !!state.full.p0.has_oku,
-        started_at: state.full.p0.created_at
-      });
+      // "Clear P0" button works. Look for it on the focused lift first, then
+      // on every other lift — an open P0 may belong to any lift in the block.
+      if (!state.p0) {
+        let p0 = state.full.p0;
+        if (!p0) {
+          const others = state.lifts.filter((l) => l.id !== state.lift);
+          for (const l of others) {
+            const f = (await UL.api.get(`/api/lifts/${l.id}/full`)).data;
+            if (f.p0) { p0 = f.p0; break; }
+          }
+        }
+        if (p0) showP0({
+          alert_id: p0.id,
+          lift_id: p0.lift_id,
+          reason: p0.reason,
+          between_floors: p0.between_floors ? JSON.parse(p0.between_floors) : null,
+          car_power: p0.car_power,
+          phones_in_car: p0.phones_in_car,
+          own_alarm: !!p0.own_alarm,
+          sos_type: p0.sos_type,
+          has_oku: !!p0.has_oku,
+          started_at: p0.created_at
+        });
+      }
     } catch {}
   }
   // Like with like: a real ride is compared with the normal learned from real rides only.
@@ -201,7 +212,7 @@ UL.tech = (function () {
       <div class="card"><h3>${i('shield')} Safety rules</h3>
         <p class="small">U-Lift is monitoring and decision support — never a certified safety device. It never connects to the lift controller or safety circuit. The lift's own alarm button and intercom remain the primary channel.</p>
         <div class="divider"></div><h3>${i('signal')} Alert path</h3>
-        <div class="flex" style="flex-wrap:wrap"><span class="tag orange-text">Pi edge check</span>${i('arrow')}<span class="tag orange-text">U-Lift cloud</span>${i('arrow')}<span class="tag ink">Technician</span> <span class="tag" style="border-color:var(--ul-line);color:var(--ul-muted)">Planned: priority path &lt; 2 s (not measured)</span></div>
+        <div class="flex" style="flex-wrap:wrap"><span class="tag orange-text">Pi edge check</span>${i('arrow')}<span class="tag orange-text">U-Lift cloud</span>${i('arrow')}<span class="tag ink">Technician</span> <span class="tag" style="border-color:var(--ul-line);color:var(--ul-muted)">Planned: priority path &lt; 2 s (not measured)</span></div></div></div>`;
   }
 
   /* ---------- P0 overlay actions ---------- */

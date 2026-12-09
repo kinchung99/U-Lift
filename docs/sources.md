@@ -11,7 +11,8 @@ Every number we quote, where it comes from, and the numbers we decided **not** t
 | Fact | Source |
 |---|---|
 | PPR Pekan Kepong: 8 lift breakdowns in one month (Dec 2024): brake switch, door contacts, vandalism | [The Star, 6 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/06/ppr-lifts-broke-down-eight-times-in-a-month) |
-| Same PPR: 337 elderly and 13 OKU residents depend on those lifts | [The Star, 3 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/03/irked-by-frequent-lift-failure-at-pekan-kepong-flats) |
+| Same PPR: most residents are senior citizens; the lifts fail often | [The Star, 3 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/03/irked-by-frequent-lift-failure-at-pekan-kepong-flats) |
+| DBKL allocated RM4.7 million to replace all 9 lifts there; some new lifts broke down within weeks | [The Star, 5 Feb 2024](https://www.thestar.com.my/metro/metro-news/2024/02/05/government-urged-to-appoint-dedicated-company-to-oversee-lifts-in-pprs), [6 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/06/ppr-lifts-broke-down-eight-times-in-a-month) |
 | DOSH: 5 lift accidents (2024), 16 (2025), 5 (Jan–Jun 2026); 83,174 registered lifts | [The Star, 11 Sep 2026](https://www.thestar.com.my/news/nation/2026/09/11/keep-lifts-in-working-order) |
 | PPR Kampung Kerinchi: a lift dropped five floors, 8 injured | [Yahoo News](https://sg.news.yahoo.com/eight-ppr-kampung-kerinchi-residents-095659641.html) |
 | Prasarana must now report faulty lifts and escalators weekly, as a KPI | [The Star, 22 Oct 2026](https://www.thestar.com.my/news/nation/2026/10/22/prasarana-must-report-faulty-lifts-escalators-weekly-says-loke) |
@@ -49,6 +50,7 @@ Every number we quote, where it comes from, and the numbers we decided **not** t
 
 | Claim | Why not |
 |---|---|
+| "337 elderly and 13 OKU residents" at PPR Pekan Kepong | Not in the article it was credited to (The Star, 3 Jan 2025) |
 | "~1,600 Bomba lift rescues a year" | No source found |
 | "Predictive maintenance extends part life 25–35%" | No source found |
 | "30–50% less downtime" | Judges may challenge it; Deloitte says 5–20% |

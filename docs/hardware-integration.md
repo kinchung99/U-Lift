@@ -89,7 +89,7 @@ Chan's server in [`prototype/`](../prototype/) implements everything the box nee
 - **Status pill under the health gauge.** It said "✓ Good" for a grade C lift; it now follows the grade.
 - **Live link.** The pages never opened their WebSocket, so they showed "5G · Offline" and only refreshed by polling. It now connects ("5G · Live").
 - **Chart bands.** The trend chart's bands now follow the grades: normal below 1.3×, watch from 1.3× to 2.0×, fix now from 2.0×. Before, "fix now" started at 1.3×.
-- **Kiosk page.** `/kiosk/` shows lift performance for the Pi's 7-inch screen (800×480).
+- **Kiosk page.** `/kiosk/` shows lift performance for the Pi's 5-inch touch screen (800×480).
 - **Tests.** Chan's AI tests: 38 passed (30 before, plus 8 for these changes). Smoke tests: 38 passed. Contract check: 29 passed.
 
 ## 5. What the website shows
@@ -106,7 +106,7 @@ Chan's server in [`prototype/`](../prototype/) implements everything the box nee
 | **Live Rides (Pi vs QR)** | Box rides next to rider-phone rides |
 | **P0 Rescue** (technician page) | The P0 at once, with the floors it stopped between |
 
-**The kiosk page** (`/kiosk/`) puts lift performance on one screen for the Pi's 7-inch display. It shows every lift's grade, the lift in focus with its trend, the Pi box's heartbeat, the latest rides tagged REAL or SIM, and a P0 banner. How to run it: [edge/README.md → Kiosk demo](../edge/README.md#kiosk-demo-the-pis-screen-shows-the-website-with-simulated-data).
+**The kiosk page** (`/kiosk/`) puts lift performance on one screen for the Pi's 5-inch touch screen. It shows every lift's grade, the lift in focus with its trend, the Pi box's heartbeat, the latest rides tagged REAL or SIM, and a P0 banner. How to run it: [edge/README.md → Kiosk demo](../edge/README.md#kiosk-demo-the-pis-screen-shows-the-website-with-simulated-data).
 
 **The demo moment:** when Khaled rides the lift, a new ride tagged REAL appears for B2, and the demo bar's step 1 confirms "Ride received · REAL". That is "the ride fingerprint on the dashboard" in demo step 1. A real box shows its readings and its learning count; the grade story is the SIMULATED history.
 

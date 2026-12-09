@@ -20,7 +20,7 @@ The Pi 5 program for the U-Lift Box, plus the tools to set up the real Pi and to
 - A Pi 5 with its 27 W (5 V / 5 A) supply and active cooler.
 - A microSD card with **Raspberry Pi OS (64-bit)**, flashed with Raspberry Pi Imager. In the Imager settings, set the username, the phone hotspot's Wi-Fi and SSH.
 - An MPU-6050, a BMP390 (or BMP280), an LED with a 330 Ω resistor, a push button and jumper wires.
-- For the 7-inch display: the Pi 5 display cable (22-pin to 15-pin).
+- For a DSI touch screen (ours is a 5-inch, 800×480 screen): a Pi 5 display cable, 22-pin on the Pi side.
 
 | Step | Do this on the Pi | You should see |
 |---|---|---|

@@ -634,3 +634,14 @@ _(filled in below)_
 
 **Credits used:** _(Khaled fills this in)_
 
+---
+
+## 2026-12-09 — Session 7 fix: blank technician page + Clear P0 on any lift
+
+- **Prompt:** While capturing screenshots for the pitch video, the technician page (`/tech/`) rendered completely blank, and the P0 rescue overlay did not appear even though an open P0 existed in the API.
+- **Root cause 1 (blank page):** The Session 7 5G-edit to `prototype/public/tech/tech.js` accidentally dropped the closing backtick and semicolon at the end of the P0 Rescue view's template literal (line 204). This left a template literal unclosed, so the entire file failed to parse — the technician page loaded none of its JavaScript and showed only the empty HTML shell. `node --check` and Chromium both reported `Unexpected identifier '$'`.
+- **Root cause 2 (P0 overlay missing):** The Clear P0 restore added in Session 7 only checked the currently focused lift for an open P0. The tech page focuses the first work-order lift (D1), but the P0 was on B2 — so the overlay never appeared and the "Clear P0" button had nothing to clear.
+- **Fix 1:** Restored the closing `` `; `` at the end of the `vRescue()` template literal. `node --check prototype/public/tech/tech.js` passes; all 7 public JS files parse; tests 38/38.
+- **Fix 2:** `load()` now searches every lift in the block for an open P0 (focused lift first, then all others) and calls `showP0()` with whichever it finds. The "Clear P0" button now works regardless of which lift the tech page is focused on.
+- **Output:** One commit on `hardware/pi5-esp32-integration`: `tech: fix the blank technician page and Clear P0 on any lift (built with CodeBuddy)`. Both fixes verified live on the Pi (`http://172.20.10.2:8080/tech/`).
+
