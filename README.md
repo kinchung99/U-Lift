@@ -24,6 +24,7 @@
 9. [How we measure success](#9-how-we-measure-success)
 10. [Team and repo map](#10-team-and-repo-map)
 11. [Tech stack](#11-tech-stack)
+12. [Gallery and evidence](#12-gallery-and-evidence)
 
 ---
 
@@ -34,7 +35,8 @@ In PPR flats and older condos, people find out a lift is failing only when they 
 | Fact | Source |
 |---|---|
 | **8 breakdowns in one month** at PPR Pekan Kepong (brake switch, door contacts, vandalism) | [The Star, 6 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/06/ppr-lifts-broke-down-eight-times-in-a-month) |
-| **337 elderly and 13 OKU residents** depend on those lifts | [The Star, 3 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/03/irked-by-frequent-lift-failure-at-pekan-kepong-flats) |
+| **Most residents are senior citizens** at PPR Pekan Kepong, where the lifts fail often | [The Star, 3 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/03/irked-by-frequent-lift-failure-at-pekan-kepong-flats) |
+| **RM4.7 million** from DBKL to replace all 9 lifts there; some new lifts broke down within weeks | [The Star, 5 Feb 2024](https://www.thestar.com.my/metro/metro-news/2024/02/05/government-urged-to-appoint-dedicated-company-to-oversee-lifts-in-pprs), [6 Jan 2025](https://www.thestar.com.my/metro/metro-news/2025/01/06/ppr-lifts-broke-down-eight-times-in-a-month) |
 | **16 lift accidents in 2025**, across **83,174** registered lifts (DOSH) | [The Star, 11 Sep 2026](https://www.thestar.com.my/news/nation/2026/09/11/keep-lifts-in-working-order) |
 
 **Why today's approach fails**
@@ -97,7 +99,7 @@ Full parts list, wiring, setup steps and code outline: **[docs/hardware.md](docs
 
 *Chan's dashboard running locally on 9 Dec with its seeded demo data: everything on it is SIMULATED, including the box heartbeat, until the real box connects.*
 
-**Kiosk:** the Pi's own 7-inch screen can show the website's lift performance (`/kiosk/`), here with SIMULATED data from a replay box. How: [edge/README.md → Kiosk demo](edge/README.md#kiosk-demo-the-pis-screen-shows-the-website-with-simulated-data).
+**Kiosk:** the Pi's own 5-inch touch screen can show the website's lift performance (`/kiosk/`), here with SIMULATED data from a replay box. How: [edge/README.md → Kiosk demo](edge/README.md#kiosk-demo-the-pis-screen-shows-the-website-with-simulated-data).
 
 <p align="center"><img src="assets/screens/kiosk-800x480.png" alt="Kiosk page at 800×480 with SIMULATED data: grades for 13 lifts, Block B Lift 2 in focus with its drift trend, the Pi box online, and the latest rides tagged SIM." width="70%"></p>
 

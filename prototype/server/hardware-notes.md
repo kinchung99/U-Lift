@@ -86,7 +86,7 @@ All device calls send header `X-Device-Key: <shared-secret>`; a wrong/missing ke
 
 ## Kiosk page — `GET /kiosk/`
 
-A read-only lift-performance board for the Pi's 7-inch screen (800×480, scales to any screen). Options:
+A read-only lift-performance board for the Pi's 5-inch touch screen (800×480, scales to any screen). Options:
 `?lift=` (focus, default `SAMPLE-B-L2`), `?box=` (the lift whose Pi box is shown), `?rotate=20`.
 An open P0 takes the focus. The Pi opens it full screen from `kiosk_url` in `edge/config.toml`.
 
