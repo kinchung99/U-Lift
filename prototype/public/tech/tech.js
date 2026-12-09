@@ -39,6 +39,21 @@ UL.tech = (function () {
       state.full = (await UL.api.get(`/api/lifts/${state.lift}/full`)).data;
       const sib = state.full.lift.sibling_id;
       state.sibling = sib ? (await UL.api.get(`/api/lifts/${sib}/full`)).data : null;
+      // If a P0 is open but we missed the WebSocket event (page opened after
+      // the alert, or the socket dropped), restore it from the API so the
+      // "Clear P0" button works.
+      if (!state.p0 && state.full.p0) showP0({
+        alert_id: state.full.p0.id,
+        lift_id: state.full.p0.lift_id,
+        reason: state.full.p0.reason,
+        between_floors: state.full.p0.between_floors ? JSON.parse(state.full.p0.between_floors) : null,
+        car_power: state.full.p0.car_power,
+        phones_in_car: state.full.p0.phones_in_car,
+        own_alarm: !!state.full.p0.own_alarm,
+        sos_type: state.full.p0.sos_type,
+        has_oku: !!state.full.p0.has_oku,
+        started_at: state.full.p0.created_at
+      });
     } catch {}
   }
   // Like with like: a real ride is compared with the normal learned from real rides only.
@@ -80,12 +95,12 @@ UL.tech = (function () {
     const learning = originOfRide(ride) === 'real' && !Object.keys(base).length;
     const fp = [['Start jerk', 'start_jerk'], ['Stop jolt', 'stop_jolt'], ['Shake (RMS)', 'shake_rms'], ['Door jolt', 'door_jolt'], ['Top speed', 'top_speed_mps']].map(([label, k]) => ({ label, ratio: ratio(ride[k], base[k]) }));
     return `<div class="card"><div class="between mb8"><h3>${i('activity')} Latest ride fingerprint</h3>${ride.simulated ? '<span class="pill pill-sim">SIMULATED</span>' : '<span class="pill pill-real">REAL</span>'}</div>
-      ${learning ? learningNote(ride, f) : C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Roof Pi box · 5G' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div></div>`;
+      ${learning ? learningNote(ride, f) : C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Pi box' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div></div>`;
   }
   async function rideStream(elId) {
     try {
       const rows = (await UL.api.get(`/api/lifts/${state.lift}/rides?days=2`)).data.slice(-10).reverse();
-      $(elId).innerHTML = rows.map((r) => `<div class="ride"><div class="rh"><span class="src ${r.source}">${i(r.source === 'box' ? 'chip' : 'qr', 'ic ic-sm')}${r.source === 'box' ? 'Pi Box · 5G' : 'Rider QR'}</span>
+      $(elId).innerHTML = rows.map((r) => `<div class="ride"><div class="rh"><span class="src ${r.source}">${i(r.source === 'box' ? 'chip' : 'qr', 'ic ic-sm')}${r.source === 'box' ? 'Pi box' : 'Rider QR'}</span>
         ${r.simulated ? '<span class="pill pill-sim">SIM</span>' : '<span class="pill pill-real">REAL</span>'}<span class="muted small" style="margin-left:auto">${new Date(r.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
         <div class="metrics">${[['Trip', fmt(r.trip_s, 's')], ['Shake', fmt(r.shake_rms)], ['Start', fmt(r.start_jerk)], ['Stop', fmt(r.stop_jolt)]].map(([k, v]) => `<div class="m"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div></div>`).join('');
     } catch {}
@@ -186,7 +201,7 @@ UL.tech = (function () {
       <div class="card"><h3>${i('shield')} Safety rules</h3>
         <p class="small">U-Lift is monitoring and decision support — never a certified safety device. It never connects to the lift controller or safety circuit. The lift's own alarm button and intercom remain the primary channel.</p>
         <div class="divider"></div><h3>${i('signal')} Alert path</h3>
-        <div class="flex" style="flex-wrap:wrap"><span class="tag orange-text">Pi edge check</span>${i('arrow')}<span class="tag orange-text">5G priority slice</span>${i('arrow')}<span class="tag orange-text">U-Lift cloud</span>${i('arrow')}<span class="tag ink">Technician &lt; 2 s</span></div></div></div>`;
+        <div class="flex" style="flex-wrap:wrap"><span class="tag orange-text">Pi edge check</span>${i('arrow')}<span class="tag orange-text">U-Lift cloud</span>${i('arrow')}<span class="tag ink">Technician</span> <span class="tag" style="border-color:var(--ul-line);color:var(--ul-muted)">Planned: priority path &lt; 2 s (not measured)</span></div>
   }
 
   /* ---------- P0 overlay actions ---------- */
@@ -217,9 +232,14 @@ UL.tech = (function () {
     check: (part) => { state.checked[part] = !state.checked[part]; },
     askWhy: () => { alert('WorkBuddy: ' + state.full.lift.id + ' drifts ' + state.full.lift.drift_ratio.toFixed(2) + '× — top risk ' + state.full.risk_leaderboard[0].label + '. A draft work order is ready on JMB Ops.'); },
     drill: () => UL.api.post('/api/demo/p0'),
-    talk: () => alert('Pilot: two-way voice over 5G. The car hears: "Help is on the way. Please stay calm."'),
+    talk: () => alert('Pilot: two-way voice to the car. The car hears: "Help is on the way. Please stay calm."'),
     enroute: async () => { if (state.p0) { await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/enroute`); $('p0-note').textContent = 'En route — residents watching the SOS were notified live.'; } },
-    clear: async () => { if (state.p0) await UL.api.post(`/api/alerts/p0/${state.p0.alert_id}/resolve`); hideP0(); load().then(render); }
+    clear: async () => {
+      // state.p0 may be null if we missed the WS event; fall back to the API data.
+      const p0 = state.p0 || (state.full?.p0 ? { alert_id: state.full.p0.id, ...state.full.p0 } : null);
+      if (p0) await UL.api.post(`/api/alerts/p0/${p0.alert_id}/resolve`);
+      hideP0(); load().then(render);
+    }
   };
   UL.live.on('p0', showP0);
   document.addEventListener('p0-open', (e) => showP0(e.detail));

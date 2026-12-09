@@ -36,7 +36,7 @@
   function render() {
     renderSidebar();
     const heads = {
-      building: ['Building View', '12 lifts · 6 blocks · live over 5G'], lift: ['Lift Hardware', 'Pi box heartbeat, ride fingerprint, risk rank, forecast'],
+      building: ['Building View', '12 lifts · 6 blocks · live'], lift: ['Lift Hardware', 'Pi box heartbeat, ride fingerprint, risk rank, forecast'],
       repairs: ['Repairs & Proof', 'Pay only for repairs the readings prove'], reports: ['Reports', 'Resident reports + weekly WorkBuddy summary'],
       residents: ['Residents', 'Elderly / OKU priority and 3-language notices'], fiveg: ['5G & Safety', 'ULTRA5G priority, listen-only, PDPA']
     };
@@ -154,7 +154,7 @@
             ${!box.sensor_online ? `<div class="card-highlight mt8" style="padding:10px"><div class="small" style="font-weight:700">${i('users', 'ic ic-sm')} Sensor offline — lift OK per ${f.rider_rides_24h} rider rides</div></div>` : ''}`
           : '<p class="muted small">No box fitted — rider phones only.</p>'}</div>
         <div class="card"><div class="between mb8"><h3>${i('activity')} Latest ride fingerprint</h3>${ride ? realSim(ride.simulated) : ''}</div>
-          ${ride ? `${learning ? learningNote(ride, f) : C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Roof Pi box · 5G' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div>` : '<p class="muted small">No rides yet.</p>'}</div>
+          ${ride ? `${learning ? learningNote(ride, f) : C.fingerprintBars(fp)}<div class="muted small">${ride.source === 'box' ? 'Pi box' : 'Rider QR phone'} · ${new Date(ride.time).toLocaleTimeString()}</div>` : '<p class="muted small">No rides yet.</p>'}</div>
       </div>
       <div class="subtabs">${SUBS.map(([k, label, ic]) => `<button class="subtab ${state.sub === k ? 'active' : ''}" data-sub="${k}">${i(ic, 'ic ic-sm')} ${label}</button>`).join('')}</div>
       <div id="sub-body"></div>`;
@@ -223,7 +223,7 @@
     UL.api.get(`/api/lifts/${state.selected}/rides?days=2`).then(({ data }) => {
       const rows = data.filter((r) => state.rideFilter === 'all' || r.source === state.rideFilter).slice(-12).reverse();
       $('ride-list').innerHTML = rows.map((r) => `
-        <div class="ride"><div class="rh"><span class="src ${r.source}">${i(r.source === 'box' ? 'chip' : 'qr', 'ic ic-sm')}${r.source === 'box' ? 'Pi Box · 5G' : 'Rider QR'}</span>
+        <div class="ride"><div class="rh"><span class="src ${r.source}">${i(r.source === 'box' ? 'chip' : 'qr', 'ic ic-sm')}${r.source === 'box' ? 'Pi box' : 'Rider QR'}</span>
           ${r.simulated ? '<span class="pill pill-sim">SIM</span>' : '<span class="pill pill-real">REAL</span>'}<span class="muted small" style="margin-left:auto">${new Date(r.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
           <div class="metrics">${r.source === 'box'
             ? [['Speed', fmt(r.top_speed_mps, 'm/s')], ['Door jolt', fmt(r.door_jolt)], ['Mic / sound', fmt(r.door_sound_db, 'dB')], ['Box temp', f.box && f.box.temp_c != null ? f.box.temp_c + ' °C' : '—']]
