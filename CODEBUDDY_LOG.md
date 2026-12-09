@@ -645,7 +645,26 @@ All clock times passed
 
 **Part D - GitHub**
 
-_(filled in below)_
+The repo is `https://github.com/kinchung99/U-Lift.git`. Everything below is on the branch **`hardware/pi5-esp32-integration`**, which is the branch that carries the Pi work:
+
+```
+a2c931f website: show the AI on every page — AI by CodeBuddy in the shared nav; add edge/deploy_pi.sh (built with CodeBuddy)
+769e61b kiosk: show the AI on screen — AI by CodeBuddy badge, AI tag on the grade, risk called by AI (built with CodeBuddy)
+dbbd5f6 edge: B7 power cycle re-run — clean boot to kiosk in 16 s, no intervention (built with CodeBuddy)
+2a7355c edge: B7 power cycle results, and how to update the Pi without losing config.toml (built with CodeBuddy)
+58a6bcc kiosk: fix touch — tapping a lift tile now switches the chart and data (built with CodeBuddy)
+3d1bc26 tech: fix the blank technician page and Clear P0 on any lift (built with CodeBuddy)
+d1cd105 assets: pitch media and a README gallery
+41a2073 docs: mark 5G QoS and slicing in the README as untested plans
+2805e98 docs: drop the 337/13 figure its source does not give; the screen is 5-inch
+c6dfba5 docs: CodeBuddy log, session 7
+45f4a94 edge: standalone kiosk, the Pi runs its own U-Lift server (built with CodeBuddy)
+96d65a8 docs: CodeBuddy log for the Pi kiosk sessions
+```
+
+- **`main`** is at `768caa8` and **`prototype-build`** at `fba3cc8`; neither has the Pi work. The PR from `main` to `hardware/pi5-esp32-integration` is what carries the kiosk, the standalone Pi server and the technician-page fixes.
+- **The Pi pulls from GitHub, it is not a copy of it.** `~/U-Lift-git` is a clone of this repo, and `~/U-Lift-new` is the running copy. `bash ~/U-Lift-git/edge/deploy_pi.sh` pulls the branch, copies the code, reinstalls, restarts and then checksums the running files against the clone.
+- The device's own `edge/config.toml` is git-ignored and stays on the Pi; it is never overwritten by a pull.
 
 **Credits used:** _(Khaled fills this in)_
 
@@ -659,4 +678,22 @@ _(filled in below)_
 - **Fix 1:** Restored the closing `` `; `` at the end of the `vRescue()` template literal. `node --check prototype/public/tech/tech.js` passes; all 7 public JS files parse; tests 38/38.
 - **Fix 2:** `load()` now searches every lift in the block for an open P0 (focused lift first, then all others) and calls `showP0()` with whichever it finds. The "Clear P0" button now works regardless of which lift the tech page is focused on.
 - **Output:** One commit on `hardware/pi5-esp32-integration`: `tech: fix the blank technician page and Clear P0 on any lift (built with CodeBuddy)`. Both fixes verified live on the Pi (`http://172.20.10.2:8080/tech/`).
+
+---
+
+## 2026-12-09 — Session 8: the AI shows on screen, and the Pi syncs from GitHub in one command
+
+- **Prompt:** "Check the integration with the website and make sure the CodeBuddy appears in the kiosk as the AI, to make the match between the system and integration with the website."
+- **1. The AI now shows on screen.**
+  - The kiosk had no AI attribution at all — the grade, the days-to-fix forecast and the risk call all came from the AI engine, but nothing on the screen said so.
+  - `prototype/public/kiosk/index.html`: added a `.k-ai` badge in the header reading **"AI by CodeBuddy"** (orange pill, with a tooltip naming it as the U-Lift AI engine).
+  - `prototype/public/kiosk/kiosk.js`: `renderFocus()` now puts an **"AI"** tag next to the grade and drift ratio, and the Top risk card ends with **"called by AI"**.
+  - `prototype/public/shared/nav.js` + `theme.css`: the shared top navigation (used by Home, JMB Ops, Technician and Resident) now carries the same **"AI by CodeBuddy"** pill, so every page of the website says the same thing. It hides on narrow screens, where the nav already collapses.
+  - Verified live on the Pi with Chromium: the badge is present and visible on Home, JMB Ops, Technician and Resident, and the kiosk shows all three marks (header, grade tag, risk line). **No JS errors on any page.**
+- **2. The Pi and the website are now provably the same code.**
+  - The Pi keeps a git clone in `~/U-Lift-git` and the running copy in `~/U-Lift-new`. Added **`edge/deploy_pi.sh`** to pull the branch, copy the code (keeping the device's own git-ignored `edge/config.toml`), run `npm ci`, restart `ulift-server` and then **verify by checksum** that the running files match the clone.
+  - Ran it on the Pi: all five checked files **MATCH**, both services active, the kiosk on `http://127.0.0.1:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1`, `config.toml` intact.
+- **3. The Pi's data really does flow into the website.** The Pi box (`ulift-box`) posts a ride every 30 s and a heartbeat every 10 s to the Pi's own server, and the website reads the same database: 71 rides recorded for `TEST-REPLAY-L1`, box **online** (`last_heartbeat` fresh), `rides_today` climbing, `open_p0: 0`. The kiosk's numbers match the website API exactly — the kiosk showed **Grade C · 1.44×, ~11d to fix, Top risk Door rollers / track 1.35×, sim history**, and `/api/lifts/SAMPLE-B-L2` returned `grade: "C"`, `drift_ratio: 1.435`, `days_left: 10.8`, `door_rollers_track` score `1.35`, `real_rides: 0` of `baseline_min_samples: 20`.
+- **Output:** Two commits on `hardware/pi5-esp32-integration`: `kiosk: show the AI on screen — AI by CodeBuddy badge, AI tag on the grade, risk called by AI` and `website: show the AI on every page — AI by CodeBuddy in the shared nav; add edge/deploy_pi.sh`. Tests 38/38.
+- **Evidence:** `C:\ULift\evidence\kiosk_ai_attribution.png` and `C:\ULift\evidence\tech_ai_attribution.png`.
 
