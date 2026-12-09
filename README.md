@@ -154,13 +154,15 @@ U Mobile's challenge briefing lists six things 5G does best. U-Lift uses five of
 |---|---|
 | **Mobility** | The sensor rides a steel car up 20+ floors. Wi-Fi handover fails, and PPRs have no Wi-Fi. |
 | **Device density** | Hundreds of riders' phones upload during the 7–9 AM peak. |
-| **Guaranteed speed (QoS)** | Entrapment alerts and two-way voice must arrive within seconds. |
+| **Guaranteed speed (QoS)** | Entrapment alerts and two-way voice need to arrive within seconds. Our target is under 2 s; it is not measured yet, and we have no QoS plan. |
 | **Deployment speed** | A SIM in a box: a 10-minute install with no cabling and no building IT. |
-| **Traffic segregation** | A slice / APN keeps lift data private and puts emergency alerts first. |
+| **Traffic segregation** | Planned: a private APN keeps lift data separate. Slicing or priority for alerts only if U Mobile offers it; not tested. |
 
 The sixth, AI CCTV, isn't needed: U-Lift senses motion and sound, not video.
 
 > **Our honest limit:** a once-a-day health summary could travel over cheaper low-power networks. Live voice, sound and vibration bursts, riders' phones and priority alerts can't. Those are the parts that need 5G.
+>
+> **Today:** the prototype runs over a phone hotspot. A test on U Mobile's 5G network is the next step.
 
 ## 7. Before and after
 
