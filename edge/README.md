@@ -89,6 +89,23 @@ The Pi can run the U-Lift server itself, so the kiosk works with the laptop off.
 
 The `ulift-server` service uses the same `/etc/ulift.env` as `ulift-box`, so both share the device key. The server's SQLite database lives in `prototype/data/ulift.db` (git-ignored).
 
+### Updating the Pi from GitHub
+
+`edge/config.toml` is **git-ignored** — it holds this Pi's own settings (the device address, the kiosk URL, the lift and box ids). Never delete it when you update the code.
+
+```bash
+cd ~/U-Lift-git && git pull --ff-only origin hardware/pi5-esp32-integration
+# copy the code over, but keep the device's own config.toml
+rsync -a --delete \
+  --exclude='node_modules' --exclude='.git' --exclude='*.db' \
+  --exclude='config.toml' \
+  ~/U-Lift-git/ ~/U-Lift-new/
+cd ~/U-Lift-new/prototype && npm ci --omit=dev
+sudo systemctl restart ulift-server
+```
+
+If `config.toml` is ever lost, copy `edge/config.example.toml` and set `server_url` and `kiosk_url` to `http://127.0.0.1:8080` (the box's own page on `http://127.0.0.1:8081/` is the fallback, and it is not the website kiosk).
+
 ## Run it without the Pi (any laptop)
 
 ```bash
