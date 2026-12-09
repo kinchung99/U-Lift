@@ -593,22 +593,21 @@ Commits made in Part A (5 in total):
    - `vcgencmd measure_temp` -> **48.8 C**
    - the screen showed the grade legend, the drift sparklines, "Latest ride ... simulated" and the box card tagged SIM
    - captured as `C:\ULift\evidence\S7_pi_standalone_after_reboot.png`
-8. **Test 2 - a real power cycle.** Done on 2026-12-09.
-   - **Before:** the Pi was up since 11:17 (boot id `4da85e3d`), `ulift-server` and `ulift-box` active, the kiosk open on `http://127.0.0.1:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1`.
-   - **Power off:** `sudo poweroff` — a clean, graceful shutdown. The journal of the previous boot shows systemd reaching `final.target`, then `poweroff.target`, then **"Syncing filesystems and block devices"** at **16:18:56**. No crash, no unclean-fsck marker.
-   - **Power on:** the user switched the Pi back on; the kernel started at **16:20:06**.
-   - **The previous boot ended in a clean shutdown** — confirmed two ways: the journal's `Syncing filesystems and block devices` line, and `last -x` showing `shutdown system down ... 16:18 - 16:20 (00:01)` as a real shutdown entry, not a crash.
-   - **The kiosk opened by itself.** The boot-to-kiosk time, measured exactly from the logs:
+8. **Test 2 - a real power cycle.** Done on 2026-12-09, **twice** — the first run exposed a fault that was then fixed, the second run was clean end to end.
+   - **Power off:** `sudo poweroff` — a clean, graceful shutdown. The journal of the previous boot shows systemd reaching `final.target`, then `poweroff.target`, then **"Syncing filesystems and block devices"**. No crash, no unclean-fsck marker.
+   - **Power on:** the user switched the Pi back on with the power button (or unplug/replug).
+   - **The previous boot ended in a clean shutdown** — confirmed two ways: the journal's `Syncing filesystems and block devices` line, and `last -x` showing `shutdown system down ...` as a real shutdown entry, not a crash.
+   - **The kiosk opened by itself.** The boot-to-kiosk time, measured exactly from the logs. **Final (second) run:**
      | step | time | since kernel boot |
      |---|---|---|
-     | kernel start | 16:20:06 | 0 s |
-     | `ulift-server` + `ulift-box` started | 16:20:14 | **8 s** |
-     | first Chromium (the kiosk) | 16:20:21 | **15 s** |
-     | first ride received from the box | 16:20:39 | 33 s |
-     - **Boot-to-kiosk: 15 seconds** (kernel boot to the kiosk window on the screen). The API was serving **8 seconds** after boot.
-   - **`timedatectl`:** `Local time: Wed 2026-12-09 16:26:00 +08`, `RTC time: Wed 2026-12-09 08:26:00 UTC`, `Time zone: Asia/Kuala_Lumpur (+08, +0800)`, **`System clock synchronized: yes`**, **`NTP service: active`**, `RTC in local TZ: no`. The clock came back on its own — no manual time set after the power cut.
-   - **After the cycle:** `ulift-server` and `ulift-box` both **active**, the kiosk serving the website on `http://127.0.0.1:8080/kiosk/...`, `open_p0: 0`, the box **online** (heartbeat every 10 s), rides arriving, 270 rides today. `free -h` -> **4.0 GB total, 935 MB used, 2.0 GB free** (swap 199 MB, 0 used). `vcgencmd measure_temp` -> **38.9 C**.
-   - **One fault found and fixed during this test:** the kiosk first came up on the box's own small page (`http://127.0.0.1:8081/`) instead of the website kiosk. Cause: `edge/config.toml` is git-ignored (it holds this device's settings), and the earlier GitHub sync on the Pi used `rsync --delete`, which deleted it — so `screen_kiosk.sh` fell back to its default URL. Also, a leftover `screen_kiosk.sh` from the older `~/U-Lift` folder was racing with the new one. Fixed by restoring `edge/config.toml` on the Pi, renaming the old folder to `~/U-Lift-old-backup`, and restarting the kiosk; it now loads `http://127.0.0.1:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1`.
+     | kernel start | 16:38:20 | 0 s |
+     | `ulift-server` + `ulift-box` started | 16:38:28 | **8 s** |
+     | first Chromium (the kiosk) | 16:38:36 | **16 s** |
+     | first ride received from the box | 16:38:53 | 33 s |
+     - **Boot-to-kiosk: 16 seconds** (kernel boot to the kiosk window on the screen). The API was serving **8 seconds** after boot. The first run measured **15 seconds** the same way.
+   - **`timedatectl`:** `Local time: Wed 2026-12-09 16:39:48 +08`, `RTC time: Wed 2026-12-09 08:39:47 UTC`, `Time zone: Asia/Kuala_Lumpur (+08, +0800)`, **`System clock synchronized: yes`**, **`NTP service: active`**, `RTC in local TZ: no`. The clock came back on its own — no manual time set after the power cut.
+   - **After the cycle:** `ulift-server` and `ulift-box` both **active**, the kiosk serving the website on `http://127.0.0.1:8080/kiosk/?lift=SAMPLE-B-L2&box=TEST-REPLAY-L1`, `open_p0: 0`, the box **online** (heartbeat every 10 s), rides arriving, 341 rides today. `free -h` -> **4.0 GB total, 975 MB used, 2.0 GB free** (swap 199 MB, 0 used). `vcgencmd measure_temp` -> **40.0 C**.
+   - **Fault found on the first run, then fixed:** the kiosk first came up on the box's own small page (`http://127.0.0.1:8081/`) instead of the website kiosk. Cause: `edge/config.toml` is git-ignored (it holds this device's settings), and the earlier GitHub sync on the Pi used `rsync --delete`, which deleted it — so `screen_kiosk.sh` fell back to its default URL. Also, a leftover `screen_kiosk.sh` from the older `~/U-Lift` folder was racing with the new one. Fixed by restoring `edge/config.toml` on the Pi, renaming the old folder to `~/U-Lift-old-backup`, and documenting the correct `rsync` command (`--exclude='config.toml'`) in `edge/README.md`. **The second run came up on the right URL with no intervention.**
    - captured as `C:\ULift\evidence\S7_pi_after_power_cycle.png`
 9. **`http://172.20.10.2:8080/tech/` from the laptop** -> **HTTP 200**, 2125 bytes, title "U-Lift · Technician", and **no "5G" text on the page**. The kiosk page and `/api/kiosk/summary` answer too.
 
