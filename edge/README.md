@@ -64,6 +64,31 @@ The Pi runs a made-up lift that sends SIMULATED rides to the website, and its sc
 
 **Later, with real sensors:** set `source = "i2c"` and `kiosk_url = "http://<laptop-ip>:8080/kiosk/?lift=SAMPLE-B-L2"`, then `sudo systemctl restart ulift-box`.
 
+## Standalone kiosk: the Pi runs its own U-Lift server (no laptop needed)
+
+The Pi can run the U-Lift server itself, so the kiosk works with the laptop off. `setup_pi.sh` asks whether to set this up.
+
+1. **Run `setup_pi.sh`** and answer yes to "Run the U-Lift server on this Pi?":
+   ```bash
+   cd ~/U-Lift && bash edge/setup_pi.sh
+   # or over ssh, no keyboard:
+   ULIFT_ASSUME_YES=1 bash edge/setup_pi.sh
+   ```
+   This installs Node.js 22 (official arm64 binary), runs `npm ci --omit=dev` in `prototype/`, creates the `ulift-server` systemd service (port 8080, `ULIFT_LIVE_SIM=1`, starts before `ulift-box`), and points `config.toml` at `http://127.0.0.1:8080`.
+
+2. **Reboot.** The Pi starts `ulift-server` (the API + AI + kiosk page), then `ulift-box` (the replay box that sends rides), then the kiosk screen — all by itself.
+
+3. **Check it:**
+   ```bash
+   systemctl is-active ulift-server ulift-box    # both should say "active"
+   curl -s http://127.0.0.1:8080/api/kiosk/summary | head -c 200
+   ```
+   From the laptop: open `http://<pi-ip>:8080/tech/` or `http://<pi-ip>:8080/kiosk/`.
+
+4. **Logs:** `journalctl -u ulift-server -f` (the server) and `journalctl -u ulift-box -f` (the box).
+
+The `ulift-server` service uses the same `/etc/ulift.env` as `ulift-box`, so both share the device key. The server's SQLite database lives in `prototype/data/ulift.db` (git-ignored).
+
 ## Run it without the Pi (any laptop)
 
 ```bash

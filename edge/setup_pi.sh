@@ -100,5 +100,60 @@ if ask "Open a page full screen when the Pi starts? (kiosk_url in edge/config.to
   sudo raspi-config nonint do_blanking 1
 fi
 
+say "Optional: Run the U-Lift server on this Pi? (standalone kiosk — works with the laptop off)"
+if ask "Install Node.js 22, put the server here, and start it as ulift-server?"; then
+  # Install Node.js 22 from the official binary (arm64).
+  if ! command -v node >/dev/null 2>&1 || [[ "$(node --version 2>/dev/null | cut -dv -f1 | cut -c2-)" -lt 22 ]]; then
+    say "Installing Node.js 22 (official arm64 binary)"
+    NODE_VER="v22.12.0"
+    curl -fsSL "https://nodejs.org/dist/${NODE_VER}/node-${NODE_VER}-linux-arm64.tar.xz" -o /tmp/node22.tar.xz
+    sudo tar -xf /tmp/node22.tar.xz -C /usr/local --strip-components=1
+    rm /tmp/node22.tar.xz
+    echo "Node.js $(node --version), npm $(npm --version)"
+  else
+    echo "Node.js $(node --version) already installed."
+  fi
+
+  # Install production dependencies.
+  say "Installing server dependencies (npm ci --omit=dev)"
+  (cd "$REPO/prototype" && npm ci --omit=dev)
+
+  # Create the ulift-server systemd service (starts before ulift-box).
+  sudo tee /etc/systemd/system/ulift-server.service >/dev/null <<UNIT
+[Unit]
+Description=U-Lift Server: API, AI engine, kiosk and WebSocket
+After=network-online.target
+Wants=network-online.target
+Before=ulift-box.service
+
+[Service]
+User=$ME
+WorkingDirectory=$REPO/prototype
+Environment=ULIFT_LIVE_SIM=1
+Environment=PORT=8080
+EnvironmentFile=-/etc/ulift.env
+ExecStart=/usr/local/bin/node --experimental-sqlite server/index.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+  # Point the box and the kiosk at the local server.
+  if [[ -f "$REPO/edge/config.toml" ]]; then
+    sed -i 's|^server_url *=.*|server_url = "http://127.0.0.1:8080"|' "$REPO/edge/config.toml"
+    sed -i 's|^kiosk_url *=.*|kiosk_url = "http://127.0.0.1:8080/kiosk/?lift=SAMPLE-B-L2\&box=TEST-REPLAY-L1"|' "$REPO/edge/config.toml"
+    echo "Updated edge/config.toml: server_url and kiosk_url now point to http://127.0.0.1:8080"
+  fi
+
+  sudo systemctl daemon-reload
+  if ask "Start ulift-server at every boot?"; then
+    sudo systemctl enable ulift-server
+    echo "Enabled. It starts before ulift-box. Logs: journalctl -u ulift-server -f"
+  fi
+  echo "The Pi now runs its own U-Lift server — the kiosk works with the laptop off."
+fi
+
 say "Done. Reboot now, so I2C and the new groups take effect:  sudo reboot"
 echo "After the reboot:  $VENV/bin/python $REPO/edge/sensor_check.py"
