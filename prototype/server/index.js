@@ -95,7 +95,17 @@ function keyForBoxOnly(req, res, next) {
   return deviceAuth(req, res, next);
 }
 
-app.post('/api/rides', keyForBoxOnly, (req, res) => {
+// Rides: rider phones need no key, and neither does a ride that explicitly declares
+// itself SIMULATED (Hardware Studio / demo replay). Those are stored flagged
+// simulated=1, so they can never pass for real hardware data. Anything else that
+// claims to come from a box must present X-Device-Key.
+function keyForRides(req, res, next) {
+  const b = req.body || {};
+  if (b.source === 'rider' || b.simulated === true) return next();
+  return deviceAuth(req, res, next);
+}
+
+app.post('/api/rides', keyForRides, (req, res) => {
   const errors = validateRide(req.body);
   if (errors.length) return badRequest(res, errors, errors.some((e) => e.includes('required')) ? 400 : 422);
 
@@ -138,13 +148,25 @@ app.post('/api/alerts/p0', keyForBoxOnly, (req, res) => {
   });
 });
 
-app.post('/api/heartbeat', deviceAuth, (req, res) => {
+// Heartbeats: a real box must present X-Device-Key. A heartbeat that explicitly declares
+// itself SIMULATED (Hardware Studio's virtual Pi) is accepted without one and every event
+// it produces is flagged simulated, so it can never pass for a real box.
+function keyUnlessSimulated(req, res, next) {
+  if (req.body && req.body.simulated === true) return next();
+  return deviceAuth(req, res, next);
+}
+
+app.post('/api/heartbeat', keyUnlessSimulated, (req, res) => {
   const b = req.body;
   if (!b.box_id || !b.lift_id) return badRequest(res, ['box_id and lift_id are required']);
+  const simulated = b.simulated === true;
   dbm.ensureLift(b.lift_id);
-  syntheticBoxes.delete(b.box_id); // a real heartbeat claims the box
+  if (!simulated) syntheticBoxes.delete(b.box_id); // a real heartbeat claims the box
   dbm.upsertBox(b);
-  res.json({ online: true, server_time: dbm.now() });
+  // Push it: open apps update the box from "sensor offline" back to online at once,
+  // and the Hardware Studio's 5G pipe lights up for a real Pi.
+  live.broadcast('heartbeat', { box_id: b.box_id, lift_id: b.lift_id, online: true, simulated });
+  res.json({ online: true, simulated, server_time: dbm.now() });
 });
 
 // Compact device view for the Pi screen + ESP32-S3 room light/watch.
@@ -394,7 +416,9 @@ app.post('/api/demo/boxoffline', (req, res) => demoWrap(res, () => sim.demoBoxOf
 ]));
 app.post('/api/demo/boxonline', (req, res) => demoWrap(res, () => sim.demoBoxOnline(bodyLift(req))));
 // One synthetic heartbeat from the studio's virtual Pi 5 (10 s cadence while "ON").
-app.post('/api/demo/hb', (req, res) => demoWrap(res, () => sim.demoHb(bodyLift(req), req.body || {})));
+app.post('/api/demo/hb', (req, res) => demoWrap(res, () => sim.demoHb(bodyLift(req), req.body || {}), [
+  ['heartbeat', (out) => ({ box_id: out.box_id, lift_id: out.lift_id, online: true, simulated: true })]
+]));
 app.post('/api/demo/wear', (req, res) => demoWrap(res, () => sim.demoWear(bodyLift(req))));
 app.post('/api/demo/fakefix', (req, res) => {
   const phase = Number(req.body.phase || req.query.phase || 1);
